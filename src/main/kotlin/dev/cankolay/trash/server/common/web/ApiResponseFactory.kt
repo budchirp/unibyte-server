@@ -2,9 +2,11 @@ package dev.cankolay.trash.server.common.web
 
 import dev.cankolay.trash.server.common.model.ApiResponse
 import dev.cankolay.trash.server.common.service.I18nService
+import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Component
+import java.util.*
 
 @Component
 class ApiResponseFactory(private val i18nService: I18nService) {
@@ -28,10 +30,10 @@ class ApiResponseFactory(private val i18nService: I18nService) {
         message = i18nService.get(key = SUCCESS)
     )
 
-    fun error(code: String): ApiResponse<Nothing> = ApiResponse(
+    fun error(code: String, locale: Locale = LocaleContextHolder.getLocale()): ApiResponse<Nothing> = ApiResponse(
         error = true,
         code = code,
-        message = i18nService.getNullable(key = code) ?: code
+        message = i18nService.getNullable(key = code, locale = locale) ?: code
     )
 
     companion object {

@@ -15,6 +15,7 @@ class LocaleConfig(private val messageSource: MessageSource) : WebMvcConfigurer 
     @Bean
     fun localeResolver(): LocaleResolver = AcceptHeaderLocaleResolver().apply {
         setDefaultLocale(Locale.ENGLISH)
+        supportedLocales = listOf(Locale.ENGLISH, Locale.forLanguageTag("tr"))
     }
 
     @Bean

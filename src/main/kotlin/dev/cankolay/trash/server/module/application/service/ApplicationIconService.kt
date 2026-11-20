@@ -1,44 +1,32 @@
 package dev.cankolay.trash.server.module.application.service
 
 import dev.cankolay.trash.server.module.auth.service.AuthService
-import dev.cankolay.trash.server.module.storage.PresignedUpload
-import dev.cankolay.trash.server.module.storage.service.ObjectService
+import dev.cankolay.trash.server.module.image.dto.ImageDto
+import dev.cankolay.trash.server.module.image.dto.ImageUploadDto
+import dev.cankolay.trash.server.module.image.entity.ImageTarget
+import dev.cankolay.trash.server.module.image.service.ImageService
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ApplicationIconService(
     private val auth: AuthService,
-    private val applicationService: ApplicationService,
-    private val objectService: ObjectService
+    private val images: ImageService
 ) {
-    @Transactional
-    fun create(applicationId: String, contentType: String, contentLength: Long? = null): PresignedUpload {
+    fun initiate(applicationId: String, contentType: String, contentLength: Long): ImageUploadDto {
         auth.validateSession()
 
-        val application = applicationService.getOwned(id = applicationId)
-
-        val upload = objectService.createUpload(
-            keyPrefix = "applications/${application.id}/icon",
-            contentType = contentType,
-            contentLength = contentLength
-        )
-
-        val oldIcon = application.icon
-        application.icon = objectService.create(key = upload.key)
-        objectService.delete(obj = oldIcon)
-
-        return upload
+        return images.initiate(auth.id(), ImageTarget.APPLICATION_ICON, applicationId, contentType, contentLength)
     }
 
-    @Transactional
+    fun complete(applicationId: String, uploadId: String): ImageDto {
+        auth.validateSession()
+
+        return images.complete(auth.id(), ImageTarget.APPLICATION_ICON, applicationId, uploadId)
+    }
+
     fun delete(applicationId: String) {
         auth.validateSession()
 
-        val application = applicationService.getOwned(id = applicationId)
-        val oldIcon = application.icon ?: return
-
-        application.icon = null
-        objectService.delete(obj = oldIcon)
+        images.remove(auth.id(), ImageTarget.APPLICATION_ICON, applicationId)
     }
 }

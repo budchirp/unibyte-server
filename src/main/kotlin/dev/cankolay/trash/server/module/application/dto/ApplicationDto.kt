@@ -1,5 +1,6 @@
 package dev.cankolay.trash.server.module.application.dto
 
+import dev.cankolay.trash.server.module.image.dto.ImageDto
 import java.time.Instant
 
 data class ApplicationDto(
@@ -8,7 +9,7 @@ data class ApplicationDto(
     val name: String,
     val description: String,
 
-    val icon: String?,
+    val icon: ImageDto?,
 
     val createdAt: Instant?
 )

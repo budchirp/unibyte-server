@@ -6,7 +6,9 @@ import dev.cankolay.trash.server.module.application.exception.DeveloperProgramRe
 import dev.cankolay.trash.server.module.application.repository.ApplicationRepository
 import dev.cankolay.trash.server.module.auth.service.AuthService
 import dev.cankolay.trash.server.module.connection.repository.ConnectionRepository
-import dev.cankolay.trash.server.module.storage.service.ObjectService
+import dev.cankolay.trash.server.module.image.entity.ImageTarget
+import dev.cankolay.trash.server.module.image.service.ImageService
+import dev.cankolay.trash.server.module.image.service.ImageTargets
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -15,7 +17,8 @@ class ApplicationService(
     private val applicationRepository: ApplicationRepository,
     private val connectionRepository: ConnectionRepository,
     private val auth: AuthService,
-    private val objectService: ObjectService
+    private val images: ImageService,
+    private val imageTargets: ImageTargets
 ) {
     @Transactional
     fun create(name: String, description: String): Application {
@@ -33,6 +36,18 @@ class ApplicationService(
                 owner = user
             )
         )
+    }
+
+    @Transactional
+    fun update(id: String, name: String, description: String): Application {
+        auth.validateSession()
+
+        val application = getOwned(id = id)
+
+        application.name = name
+        application.description = description
+
+        return application
     }
 
     @Transactional(readOnly = true)
@@ -55,9 +70,10 @@ class ApplicationService(
     fun delete(id: String) {
         auth.validateSession()
 
+        imageTargets.lock(auth.id(), ImageTarget.APPLICATION_ICON, id)
         val application = getOwned(id = id)
         connectionRepository.deleteAll(connectionRepository.findAllByApplicationId(applicationId = id))
-        objectService.delete(obj = application.icon)
+        images.remove(auth.id(), ImageTarget.APPLICATION_ICON, id)
         applicationRepository.delete(application)
     }
 }

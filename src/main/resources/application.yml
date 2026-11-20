@@ -16,6 +16,8 @@ spring:
     show-sql: false
   messages:
     basename: i18n/messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
   jackson:
     property-naming-strategy: SNAKE_CASE
 
@@ -39,3 +41,4 @@ storage:
     bucket: ${S3_BUCKET:trash-storage}
     region: ${S3_REGION:us-east-1}
     endpoint: ${S3_ENDPOINT:}
+    public-base-url: ${S3_PUBLIC_BASE_URL:}

@@ -57,7 +57,11 @@ class SecurityConfig(
             it.requestMatchers(HttpMethod.GET, "/user", "/user/*").hasAuthority(PermissionKeys.USER_READ)
             it.requestMatchers(HttpMethod.DELETE, "/user").hasAuthority(PermissionKeys.USER_DELETE)
             it.requestMatchers(HttpMethod.PATCH, "/user/profile").hasAuthority(PermissionKeys.PROFILE_UPDATE)
-            it.requestMatchers(HttpMethod.POST, "/user/profile/picture").hasAuthority(PermissionKeys.PROFILE_UPDATE)
+            it.requestMatchers(
+                HttpMethod.POST,
+                "/user/profile/picture/uploads",
+                "/user/profile/picture/uploads/*/complete"
+            ).hasAuthority(PermissionKeys.PROFILE_UPDATE)
             it.requestMatchers(HttpMethod.DELETE, "/user/profile/picture").hasAuthority(PermissionKeys.PROFILE_UPDATE)
 
             it.requestMatchers(HttpMethod.GET, "/session", "/session/*", "/session/all")
@@ -68,7 +72,9 @@ class SecurityConfig(
             it.requestMatchers(HttpMethod.POST, "/security/token", "/security/token/verify").authenticated()
 
             it.requestMatchers(HttpMethod.POST, "/application").hasAuthority(PermissionKeys.APPLICATION_CREATE)
-            it.requestMatchers(HttpMethod.POST, "/application/*/icon").hasAuthority(PermissionKeys.APPLICATION_UPDATE)
+            it.requestMatchers(HttpMethod.PATCH, "/application/*").hasAuthority(PermissionKeys.APPLICATION_UPDATE)
+            it.requestMatchers(HttpMethod.POST, "/application/*/icon/uploads", "/application/*/icon/uploads/*/complete")
+                .hasAuthority(PermissionKeys.APPLICATION_UPDATE)
             it.requestMatchers(HttpMethod.GET, "/application/*", "/application/all")
                 .hasAuthority(PermissionKeys.APPLICATION_READ)
             it.requestMatchers(HttpMethod.DELETE, "/application/*/icon").hasAuthority(PermissionKeys.APPLICATION_UPDATE)

@@ -6,9 +6,11 @@ import dev.cankolay.trash.server.common.util.Encryptor
 import dev.cankolay.trash.server.module.application.repository.ApplicationRepository
 import dev.cankolay.trash.server.module.auth.service.AuthService
 import dev.cankolay.trash.server.module.connection.repository.ConnectionRepository
+import dev.cankolay.trash.server.module.image.entity.ImageTarget
+import dev.cankolay.trash.server.module.image.service.ImageService
+import dev.cankolay.trash.server.module.image.service.ImageTargets
 import dev.cankolay.trash.server.module.security.service.SecurityTokenService
 import dev.cankolay.trash.server.module.session.repository.SessionRepository
-import dev.cankolay.trash.server.module.storage.service.ObjectService
 import dev.cankolay.trash.server.module.user.entity.Profile
 import dev.cankolay.trash.server.module.user.entity.User
 import dev.cankolay.trash.server.module.user.exception.UserExistsException
@@ -29,7 +31,8 @@ class UserService(
     private val securityTokenService: SecurityTokenService,
     private val rateLimiter: RateLimiter,
     private val profilePictureService: ProfilePictureService,
-    private val objectService: ObjectService
+    private val images: ImageService,
+    private val imageTargets: ImageTargets
 ) {
     @Transactional
     fun create(email: String, username: String, password: String, ip: String = "unknown"): User {
@@ -66,7 +69,7 @@ class UserService(
         auth.validateSession()
         securityTokenService.consume(jwt = securityToken)
 
-        val user = auth.user()
+        val user = imageTargets.lockOwner(auth.id())
         sessionRepository.deleteAll(sessionRepository.findAllByUserId(user.id))
         connectionRepository.deleteAll(connectionRepository.findAllByUserId(user.id))
         connectionRepository.deleteAll(connectionRepository.findAllByApplicationOwnerId(ownerId = user.id))
@@ -74,7 +77,9 @@ class UserService(
         sessionRepository.flush()
         connectionRepository.flush()
 
-        applicationRepository.findAllByOwnerId(ownerId = user.id).forEach { objectService.delete(obj = it.icon) }
+        applicationRepository.findAllByOwnerId(ownerId = user.id).sortedBy { it.id }.forEach {
+            images.remove(user.id, ImageTarget.APPLICATION_ICON, it.id)
+        }
         applicationRepository.deleteAllByOwnerId(ownerId = user.id)
 
         profilePictureService.delete()

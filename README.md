@@ -13,3 +13,8 @@
 
 Runtime configuration is environment-driven. At minimum, set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET`
 outside local development.
+
+## Image uploads
+
+Profile pictures and application icons use verified direct-to-S3 uploads with an explicit completion
+step. Image records track their own cleanup schedule; no separate deletion table is used.

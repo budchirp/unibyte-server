@@ -3,6 +3,7 @@ package dev.cankolay.trash.server.module.user.controller
 import dev.cankolay.trash.server.common.model.ApiResponse
 import dev.cankolay.trash.server.common.service.RequestInfoService
 import dev.cankolay.trash.server.common.web.ApiResponseFactory
+import dev.cankolay.trash.server.module.storage.ObjectStorage
 import dev.cankolay.trash.server.module.user.dto.UserDto
 import dev.cankolay.trash.server.module.user.dto.UserProfileDto
 import dev.cankolay.trash.server.module.user.dto.request.CreateUserRequestDto
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/user")
 class UserController(
     private val responses: ApiResponseFactory,
+    private val storage: ObjectStorage,
     private val userService: UserService,
     private val requestInfoService: RequestInfoService
 ) {
@@ -33,16 +35,16 @@ class UserController(
                 username = body.username,
                 password = body.password,
                 ip = requestInfoService.getClientIp(request = request)
-            ).toDto()
+            ).toDto(storage)
         )
 
     @GetMapping
     fun get(): ResponseEntity<ApiResponse<UserDto>> =
-        responses.ok(data = userService.get().toDto())
+        responses.ok(data = userService.get().toDto(storage))
 
     @GetMapping("/{username}")
     fun getByUsername(@PathVariable username: String): ResponseEntity<ApiResponse<UserProfileDto>> =
-        responses.ok(data = userService.getByUsername(username = username).toProfileDto())
+        responses.ok(data = userService.getByUsername(username = username).toProfileDto(storage))
 
     @DeleteMapping
     fun delete(@Valid @RequestBody body: DeleteUserRequestDto): ResponseEntity<ApiResponse<Nothing>> {

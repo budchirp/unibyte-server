@@ -1,9 +1,11 @@
 package dev.cankolay.trash.server.module.user.entity
 
-import dev.cankolay.trash.server.module.storage.entity.Object
+import dev.cankolay.trash.server.module.image.entity.Image
 import jakarta.persistence.*
+import org.hibernate.annotations.DynamicUpdate
 
 @Entity
+@DynamicUpdate
 @Table(name = "profiles")
 class Profile(
     @Id
@@ -13,9 +15,9 @@ class Profile(
     @Column(length = 100)
     var name: String? = null,
 
-    @OneToOne(fetch = FetchType.EAGER, cascade = [CascadeType.ALL], orphanRemoval = true)
+    @OneToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "picture_id")
-    var picture: Object? = null,
+    var picture: Image? = null,
 
     @Enumerated(EnumType.STRING)
     var gender: ProfileGender? = null,

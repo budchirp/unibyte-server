@@ -4,12 +4,14 @@ import dev.cankolay.trash.server.common.model.ApiResponse
 import dev.cankolay.trash.server.common.web.ApiResponseFactory
 import dev.cankolay.trash.server.module.application.dto.ApplicationDto
 import dev.cankolay.trash.server.module.application.dto.request.CreateApplicationRequestDto
+import dev.cankolay.trash.server.module.application.dto.request.UpdateApplicationRequestDto
 import dev.cankolay.trash.server.module.application.mapper.toDto
 import dev.cankolay.trash.server.module.application.service.ApplicationIconService
 import dev.cankolay.trash.server.module.application.service.ApplicationService
-import dev.cankolay.trash.server.module.storage.dto.request.ObjectUploadRequestDto
-import dev.cankolay.trash.server.module.storage.dto.response.ObjectUploadResponseDto
-import dev.cankolay.trash.server.module.storage.mapper.toDto
+import dev.cankolay.trash.server.module.image.dto.CreateImageUploadRequest
+import dev.cankolay.trash.server.module.image.dto.ImageDto
+import dev.cankolay.trash.server.module.image.dto.ImageUploadDto
+import dev.cankolay.trash.server.module.storage.ObjectStorage
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/application")
 class ApplicationController(
     private val responses: ApiResponseFactory,
+    private val storage: ObjectStorage,
     private val applicationService: ApplicationService,
     private val applicationIconService: ApplicationIconService
 ) {
@@ -27,21 +30,32 @@ class ApplicationController(
             data = applicationService.create(
                 name = body.name,
                 description = body.description
-            ).toDto()
+            ).toDto(storage)
         )
 
-    @PostMapping("/{id}/icon")
-    fun uploadIcon(
+    @PatchMapping("/{id}")
+    fun update(
         @PathVariable id: String,
-        @Valid @RequestBody body: ObjectUploadRequestDto
-    ): ResponseEntity<ApiResponse<ObjectUploadResponseDto>> =
+        @Valid @RequestBody body: UpdateApplicationRequestDto
+    ): ResponseEntity<ApiResponse<ApplicationDto>> =
         responses.ok(
-            data = applicationIconService.create(
-                applicationId = id,
-                contentType = body.contentType,
-                contentLength = body.contentLength
-            ).toDto()
+            data = applicationService.update(
+                id = id,
+                name = body.name,
+                description = body.description
+            ).toDto(storage)
         )
+
+    @PostMapping("/{id}/icon/uploads")
+    fun initiateIcon(
+        @PathVariable id: String,
+        @Valid @RequestBody body: CreateImageUploadRequest
+    ): ResponseEntity<ApiResponse<ImageUploadDto>> =
+        responses.created(data = applicationIconService.initiate(id, body.contentType, body.contentLength))
+
+    @PostMapping("/{id}/icon/uploads/{uploadId}/complete")
+    fun completeIcon(@PathVariable id: String, @PathVariable uploadId: String): ResponseEntity<ApiResponse<ImageDto>> =
+        responses.ok(data = applicationIconService.complete(id, uploadId))
 
     @DeleteMapping("/{id}/icon")
     fun deleteIcon(@PathVariable id: String): ResponseEntity<ApiResponse<Nothing>> {
@@ -52,11 +66,11 @@ class ApplicationController(
 
     @GetMapping("/all")
     fun getAll(): ResponseEntity<ApiResponse<List<ApplicationDto>>> =
-        responses.ok(data = applicationService.getAll().map { it.toDto() })
+        responses.ok(data = applicationService.getAll().map { it.toDto(storage) })
 
     @GetMapping("/{id}")
     fun get(@PathVariable id: String): ResponseEntity<ApiResponse<ApplicationDto>> =
-        responses.ok(data = applicationService.get(id = id).toDto())
+        responses.ok(data = applicationService.get(id = id).toDto(storage))
 
     @DeleteMapping("/{id}")
     fun delete(@PathVariable id: String): ResponseEntity<ApiResponse<Nothing>> {

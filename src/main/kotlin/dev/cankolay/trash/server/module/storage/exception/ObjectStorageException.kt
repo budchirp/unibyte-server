@@ -7,7 +7,7 @@ open class ObjectStorageException(
     message: String = "Storage operation failed",
     cause: Throwable? = null
 ) : ApiException(
-    status = HttpStatus.INTERNAL_SERVER_ERROR,
+    status = HttpStatus.SERVICE_UNAVAILABLE,
     code = "storage_error",
     message = message,
     cause = cause

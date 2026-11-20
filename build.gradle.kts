@@ -41,10 +41,17 @@ dependencies {
     implementation(libs.aws.s3)
 
     developmentOnly(libs.spring.boot.devtools)
+
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 allOpen {
     annotation("jakarta.persistence.Entity")
     annotation("jakarta.persistence.MappedSuperclass")
     annotation("jakarta.persistence.Embeddable")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }

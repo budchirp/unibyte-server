@@ -11,5 +11,6 @@ data class S3Properties(
     var bucket: String = "trash-storage",
     var region: String = "us-east-1",
 
-    var endpoint: URI? = null
+    var endpoint: URI? = null,
+    var publicBaseUrl: URI? = null
 )

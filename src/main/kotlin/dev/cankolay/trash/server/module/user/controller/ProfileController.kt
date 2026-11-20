@@ -2,9 +2,10 @@ package dev.cankolay.trash.server.module.user.controller
 
 import dev.cankolay.trash.server.common.model.ApiResponse
 import dev.cankolay.trash.server.common.web.ApiResponseFactory
-import dev.cankolay.trash.server.module.storage.dto.request.ObjectUploadRequestDto
-import dev.cankolay.trash.server.module.storage.dto.response.ObjectUploadResponseDto
-import dev.cankolay.trash.server.module.storage.mapper.toDto
+import dev.cankolay.trash.server.module.image.dto.CreateImageUploadRequest
+import dev.cankolay.trash.server.module.image.dto.ImageDto
+import dev.cankolay.trash.server.module.image.dto.ImageUploadDto
+import dev.cankolay.trash.server.module.storage.ObjectStorage
 import dev.cankolay.trash.server.module.user.dto.ProfileDto
 import dev.cankolay.trash.server.module.user.dto.request.ProfileRequestDto
 import dev.cankolay.trash.server.module.user.mapper.toDto
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/user/profile")
 class ProfileController(
     private val responses: ApiResponseFactory,
+    private val storage: ObjectStorage,
     private val profileService: ProfileService,
     private val profilePictureService: ProfilePictureService
 ) {
@@ -30,20 +32,16 @@ class ProfileController(
             dev = body.dev
         )
 
-        return responses.ok(data = profile.toDto())
+        return responses.ok(data = profile.toDto(storage))
     }
 
-    @PostMapping("/picture")
-    fun upload(
-        @Valid @RequestBody body: ObjectUploadRequestDto
-    ): ResponseEntity<ApiResponse<ObjectUploadResponseDto>> {
-        val upload = profilePictureService.create(
-            contentType = body.contentType,
-            contentLength = body.contentLength
-        )
+    @PostMapping("/picture/uploads")
+    fun initiate(@Valid @RequestBody body: CreateImageUploadRequest): ResponseEntity<ApiResponse<ImageUploadDto>> =
+        responses.created(data = profilePictureService.initiate(body.contentType, body.contentLength))
 
-        return responses.ok(data = upload.toDto())
-    }
+    @PostMapping("/picture/uploads/{uploadId}/complete")
+    fun complete(@PathVariable uploadId: String): ResponseEntity<ApiResponse<ImageDto>> =
+        responses.ok(data = profilePictureService.complete(uploadId))
 
     @DeleteMapping("/picture")
     fun delete(): ResponseEntity<ApiResponse<Nothing>> {
