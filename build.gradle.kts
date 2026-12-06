@@ -7,7 +7,7 @@ plugins {
     alias(libs.plugins.spring.dependency)
 }
 
-group = "dev.cankolay.trash.server"
+group = "dev.cankolay.unibyte.server"
 version = "0.1.0-SNAPSHOT"
 
 java {
@@ -41,17 +41,10 @@ dependencies {
     implementation(libs.aws.s3)
 
     developmentOnly(libs.spring.boot.devtools)
-
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 allOpen {
     annotation("jakarta.persistence.Entity")
     annotation("jakarta.persistence.MappedSuperclass")
     annotation("jakarta.persistence.Embeddable")
-}
-
-tasks.test {
-    useJUnitPlatform()
 }
