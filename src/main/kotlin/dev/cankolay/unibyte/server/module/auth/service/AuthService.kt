@@ -33,7 +33,7 @@ class AuthService(
 
         val tokenId = payload.id ?: return null
         val type = payload.type ?: return null
-        val token = runCatching { tokenService.get(id = tokenId) }.getOrNull() ?: return null
+        val token = tokenService.find(id = tokenId) ?: return null
         if (token.type != type || token.expiresAt.isBefore(Instant.now())) return null
 
         if (!isTokenBelongsToUser(tokenId = tokenId, userId = payload.user, type = type)) return null
@@ -78,7 +78,7 @@ class AuthService(
                 userId = userId
             ) != null
 
-            TokenType.SECURITY, TokenType.EMAIL -> false
+            TokenType.SECURITY, TokenType.EMAIL, TokenType.PASSWORD_RESET -> false
         }
 
     private fun expandPermissions(permissions: Set<String>): Set<String> =

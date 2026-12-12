@@ -11,7 +11,8 @@ enum class TokenType {
     SESSION,
     CONNECTION,
     SECURITY,
-    EMAIL
+    EMAIL,
+    PASSWORD_RESET
 }
 
 @Entity

@@ -41,7 +41,11 @@ class SecurityTokenService(
         }
 
         val expiresAt = Instant.now().plus(Ttl.SECURITY_TOKEN)
-        val token = tokenService.createSecurity(ownerId = user.id, expiresAt = expiresAt)
+        val token = tokenService.createOwned(
+            type = TokenType.SECURITY,
+            ownerId = user.id,
+            expiresAt = expiresAt
+        )
 
         rateLimiter.reset(key = key)
 
@@ -64,7 +68,7 @@ class SecurityTokenService(
         auth.validateSession()
 
         val token = validate(jwt = jwt)
-        if (!tokenService.consumeSecurity(id = token.id, now = Instant.now())) {
+        if (!tokenService.consume(id = token.id, type = TokenType.SECURITY, now = Instant.now())) {
             throw InvalidSecurityTokenException()
         }
     }
@@ -82,9 +86,8 @@ class SecurityTokenService(
             ?.takeIf(String::isNotBlank)
             ?: throw InvalidSecurityTokenException()
 
-        val token = runCatching {
-            tokenService.get(id = tokenId)
-        }.getOrNull() ?: throw InvalidSecurityTokenException()
+        val token = tokenService.find(id = tokenId)
+            ?: throw InvalidSecurityTokenException()
 
         val valid = token.type == TokenType.SECURITY &&
                 token.ownerId == userId &&

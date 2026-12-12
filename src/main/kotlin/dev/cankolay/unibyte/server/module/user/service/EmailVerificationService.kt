@@ -4,11 +4,10 @@ import dev.cankolay.unibyte.server.common.exception.RateLimitedException
 import dev.cankolay.unibyte.server.common.service.RateLimiter
 import dev.cankolay.unibyte.server.common.util.Ttl
 import dev.cankolay.unibyte.server.module.auth.entity.TokenType
-import dev.cankolay.unibyte.server.module.auth.exception.TokenNotFoundException
-import dev.cankolay.unibyte.server.module.auth.repository.TokenRepository
 import dev.cankolay.unibyte.server.module.auth.service.AuthService
 import dev.cankolay.unibyte.server.module.auth.service.TokenService
 import dev.cankolay.unibyte.server.module.email.EmailService
+import dev.cankolay.unibyte.server.module.email.service.EmailContentFactory
 import dev.cankolay.unibyte.server.module.user.entity.User
 import dev.cankolay.unibyte.server.module.user.exception.InvalidEmailVerificationTokenException
 import dev.cankolay.unibyte.server.module.user.exception.UserNotFoundException
@@ -22,21 +21,26 @@ import java.time.Instant
 class EmailVerificationService(
     private val userRepository: UserRepository,
     private val tokenService: TokenService,
-    private val tokenRepository: TokenRepository,
     private val emailService: EmailService,
+    private val emailContentFactory: EmailContentFactory,
     private val auth: AuthService,
     private val rateLimiter: RateLimiter
 ) {
     @Transactional
     fun send(user: User) {
-        tokenRepository.deleteAllByOwnerIdAndType(ownerId = user.id, type = TokenType.EMAIL)
-
-        val token = tokenService.createVerification(
+        val token = tokenService.replaceOwned(
+            type = TokenType.EMAIL,
             ownerId = user.id,
             expiresAt = Instant.now().plus(Ttl.EMAIL_VERIFICATION)
         )
 
-        emailService.sendVerification(to = user.email, username = user.username, token = token.id)
+        emailService.send(
+            message = emailContentFactory.verification(
+                to = user.email,
+                username = user.username,
+                token = token.id
+            )
+        )
     }
 
     @Transactional
@@ -46,11 +50,11 @@ class EmailVerificationService(
 
         if (user.verifiedAt != null) return
 
-        if (!rateLimiter.check(key = "email-resend:ip:$ip", limit = 10, window = Duration.ofHours(1))) {
+        if (!rateLimiter.check(key = "email-resend:ip:$ip", limit = 5, window = Duration.ofHours(1))) {
             throw RateLimitedException()
         }
 
-        if (!rateLimiter.check(key = "email-resend:user:${user.id}", limit = 3, window = Duration.ofHours(1))) {
+        if (!rateLimiter.check(key = "email-resend:user:${user.id}", limit = 2, window = Duration.ofHours(1))) {
             throw RateLimitedException()
         }
 
@@ -63,18 +67,11 @@ class EmailVerificationService(
             throw RateLimitedException()
         }
 
-        val token = try {
-            tokenService.get(id = tokenId)
-        } catch (_: TokenNotFoundException) {
-            throw InvalidEmailVerificationTokenException()
-        }
+        val token = tokenService.findOwned(id = tokenId, type = TokenType.EMAIL)
+            ?: throw InvalidEmailVerificationTokenException()
+        val ownerId = token.ownerId ?: throw InvalidEmailVerificationTokenException()
 
-        val ownerId = token.ownerId
-        if (token.type != TokenType.EMAIL || ownerId == null || token.expiresAt.isBefore(Instant.now())) {
-            throw InvalidEmailVerificationTokenException()
-        }
-
-        if (!tokenService.consumeVerification(id = tokenId, now = Instant.now())) {
+        if (!tokenService.consume(id = tokenId, type = TokenType.EMAIL, now = Instant.now())) {
             throw InvalidEmailVerificationTokenException()
         }
 

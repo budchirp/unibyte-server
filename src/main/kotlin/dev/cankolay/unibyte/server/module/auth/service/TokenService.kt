@@ -16,7 +16,19 @@ class TokenService(
 ) {
     @Transactional(readOnly = true)
     fun get(id: String): Token =
-        tokenRepository.findById(id).orElseThrow { TokenNotFoundException() }
+        find(id = id) ?: throw TokenNotFoundException()
+
+    @Transactional(readOnly = true)
+    fun find(id: String): Token? =
+        tokenRepository.findById(id).orElse(null)
+
+    @Transactional(readOnly = true)
+    fun findOwned(id: String, type: TokenType, now: Instant = Instant.now()): Token? =
+        find(id = id)?.takeIf {
+            it.type == type &&
+                    it.ownerId != null &&
+                    it.expiresAt.isAfter(now)
+        }
 
     @Transactional
     fun create(
@@ -36,28 +48,27 @@ class TokenService(
     }
 
     @Transactional
-    fun createSecurity(ownerId: String, expiresAt: Instant): Token = tokenRepository.save(
-        Token(
-            type = TokenType.SECURITY,
-            ownerId = ownerId,
-            expiresAt = expiresAt
+    fun createOwned(type: TokenType, ownerId: String, expiresAt: Instant): Token =
+        tokenRepository.save(
+            Token(
+                type = type,
+                ownerId = ownerId,
+                expiresAt = expiresAt
+            )
         )
-    )
 
     @Transactional
-    fun consumeSecurity(id: String, now: Instant): Boolean =
-        tokenRepository.consume(id = id, type = TokenType.SECURITY, now = now) == 1
+    fun replaceOwned(type: TokenType, ownerId: String, expiresAt: Instant): Token {
+        tokenRepository.deleteAllByOwnerIdAndType(ownerId = ownerId, type = type)
+        return createOwned(type = type, ownerId = ownerId, expiresAt = expiresAt)
+    }
 
     @Transactional
-    fun createVerification(ownerId: String, expiresAt: Instant): Token = tokenRepository.save(
-        Token(
-            type = TokenType.EMAIL,
-            ownerId = ownerId,
-            expiresAt = expiresAt
-        )
-    )
+    fun consume(id: String, type: TokenType, now: Instant): Boolean =
+        tokenRepository.consume(id = id, type = type, now = now) == 1
 
     @Transactional
-    fun consumeVerification(id: String, now: Instant): Boolean =
-        tokenRepository.consume(id = id, type = TokenType.EMAIL, now = now) == 1
+    fun deleteOwned(type: TokenType, ownerId: String) {
+        tokenRepository.deleteAllByOwnerIdAndType(ownerId = ownerId, type = type)
+    }
 }

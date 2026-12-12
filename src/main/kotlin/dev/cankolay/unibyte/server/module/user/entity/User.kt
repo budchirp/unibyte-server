@@ -20,7 +20,7 @@ class User(
     var username: String,
 
     @Column(nullable = false)
-    val password: String,
+    var password: String,
 
     @Column(name = "verified_at")
     var verifiedAt: Instant? = null,

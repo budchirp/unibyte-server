@@ -42,7 +42,7 @@ app:
     ses:
       from-address: ${MAIL_FROM:}
       verification-url: ${app.url}/auth/verify
-  storage:
+      password-reset-url: ${app.url}/auth/forgot-password/reset  storage
     images:
       cleanup-delay: 60s
       cleanup-initial-delay: 60s

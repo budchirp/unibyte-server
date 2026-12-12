@@ -4,7 +4,6 @@ import dev.cankolay.unibyte.server.common.exception.RateLimitedException
 import dev.cankolay.unibyte.server.common.service.RateLimiter
 import dev.cankolay.unibyte.server.common.util.Encryptor
 import dev.cankolay.unibyte.server.module.application.repository.ApplicationRepository
-import dev.cankolay.unibyte.server.module.auth.entity.TokenType
 import dev.cankolay.unibyte.server.module.auth.repository.TokenRepository
 import dev.cankolay.unibyte.server.module.auth.service.AuthService
 import dev.cankolay.unibyte.server.module.connection.repository.ConnectionRepository
@@ -20,6 +19,7 @@ import dev.cankolay.unibyte.server.module.user.exception.UserNotFoundException
 import dev.cankolay.unibyte.server.module.user.repository.UserRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Duration
 import java.util.*
 
 @Service
@@ -39,7 +39,23 @@ class UserService(
 ) {
     @Transactional
     fun create(email: String, username: String, password: String, ip: String = "unknown"): User {
-        if (!rateLimiter.check(key = "registration:$ip:${email.trim().lowercase(Locale.ROOT)}")) {
+        val normalizedEmail = email.trim().lowercase(Locale.ROOT)
+
+        if (!rateLimiter.check(
+                key = "registration:ip:$ip",
+                limit = 5,
+                window = Duration.ofHours(1)
+            )
+        ) {
+            throw RateLimitedException()
+        }
+
+        if (!rateLimiter.check(
+                key = "registration:email:$normalizedEmail",
+                limit = 3,
+                window = Duration.ofDays(1)
+            )
+        ) {
             throw RateLimitedException()
         }
 
@@ -107,7 +123,7 @@ class UserService(
             targetId = user.id
         )
 
-        tokenRepository.deleteAllByOwnerIdAndType(ownerId = user.id, type = TokenType.EMAIL)
+        tokenRepository.deleteAllByOwnerId(ownerId = user.id)
 
         userRepository.delete(user)
     }

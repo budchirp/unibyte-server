@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param
 import java.time.Instant
 
 interface TokenRepository : JpaRepository<Token, String> {
+    fun deleteAllByOwnerId(ownerId: String)
+
     fun deleteAllByOwnerIdAndType(ownerId: String, type: TokenType)
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
