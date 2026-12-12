@@ -36,7 +36,7 @@ class AuthService(
         val token = runCatching { tokenService.get(id = tokenId) }.getOrNull() ?: return null
         if (token.type != type || token.expiresAt.isBefore(Instant.now())) return null
 
-        if (!isTokenBelogsToUser(tokenId = tokenId, userId = payload.user, type = type)) return null
+        if (!isTokenBelongsToUser(tokenId = tokenId, userId = payload.user, type = type)) return null
 
         return AuthPrincipal(
             user = payload.user,
@@ -66,7 +66,7 @@ class AuthService(
         }
     }
 
-    private fun isTokenBelogsToUser(tokenId: String, userId: String, type: TokenType): Boolean =
+    private fun isTokenBelongsToUser(tokenId: String, userId: String, type: TokenType): Boolean =
         when (type) {
             TokenType.SESSION -> sessionRepository.findByTokenIdAndUserId(
                 tokenId = tokenId,
@@ -78,7 +78,7 @@ class AuthService(
                 userId = userId
             ) != null
 
-            TokenType.SECURITY -> false
+            TokenType.SECURITY, TokenType.EMAIL -> false
         }
 
     private fun expandPermissions(permissions: Set<String>): Set<String> =

@@ -1,19 +1,14 @@
-package dev.cankolay.unibyte.server.module.image.service
+package dev.cankolay.unibyte.server.module.storage.image.service
 
 import dev.cankolay.unibyte.server.module.application.entity.Application
 import dev.cankolay.unibyte.server.module.application.exception.ApplicationNotFoundException
-import dev.cankolay.unibyte.server.module.image.entity.Image
-import dev.cankolay.unibyte.server.module.image.entity.ImageTarget
+import dev.cankolay.unibyte.server.module.storage.image.entity.ImageTarget
+import dev.cankolay.unibyte.server.module.storage.image.model.LockedImageTarget
 import dev.cankolay.unibyte.server.module.user.entity.User
 import dev.cankolay.unibyte.server.module.user.exception.UserNotFoundException
 import jakarta.persistence.EntityManager
 import jakarta.persistence.LockModeType
 import org.springframework.stereotype.Component
-
-class LockedImageTarget(
-    val current: () -> Image?,
-    val attach: (Image?) -> Unit
-)
 
 @Component
 class ImageTargets(private val em: EntityManager) {
@@ -29,7 +24,7 @@ class ImageTargets(private val em: EntityManager) {
     }
 
     fun lock(ownerId: String, target: ImageTarget, targetId: String): LockedImageTarget {
-        val user = lockOwner(ownerId)
+        val user = lockOwner(ownerId = ownerId)
 
         return when (target) {
             ImageTarget.PROFILE_PICTURE -> {
@@ -37,7 +32,10 @@ class ImageTargets(private val em: EntityManager) {
                     throw UserNotFoundException()
                 }
 
-                LockedImageTarget({ user.profile.picture }, { user.profile.picture = it })
+                LockedImageTarget(
+                    current = { user.profile.picture },
+                    attach = { user.profile.picture = it }
+                )
             }
 
             ImageTarget.APPLICATION_ICON -> {
@@ -52,7 +50,10 @@ class ImageTargets(private val em: EntityManager) {
                     throw ApplicationNotFoundException()
                 }
 
-                LockedImageTarget({ app.icon }, { app.icon = it })
+                LockedImageTarget(
+                    current = { app.icon },
+                    attach = { app.icon = it }
+                )
             }
         }
     }

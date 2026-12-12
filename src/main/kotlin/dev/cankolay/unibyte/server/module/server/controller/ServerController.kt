@@ -1,6 +1,6 @@
 package dev.cankolay.unibyte.server.module.server.controller
 
-import dev.cankolay.unibyte.server.common.model.ApiResponse
+import dev.cankolay.unibyte.server.common.dto.ApiResponseDto
 import dev.cankolay.unibyte.server.common.web.ApiResponseFactory
 import dev.cankolay.unibyte.server.module.server.dto.response.GetVersionResponseDto
 import org.springframework.http.ResponseEntity
@@ -14,6 +14,6 @@ class ServerController(
     private val responses: ApiResponseFactory,
 ) {
     @GetMapping("/version")
-    fun getVersion(): ResponseEntity<ApiResponse<GetVersionResponseDto>> =
+    fun getVersion(): ResponseEntity<ApiResponseDto<GetVersionResponseDto>> =
         responses.ok(data = GetVersionResponseDto(version = "v0.1.0"))
 }

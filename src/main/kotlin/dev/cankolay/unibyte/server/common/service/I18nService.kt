@@ -13,6 +13,12 @@ class I18nService(private val messageSource: MessageSource) {
         key
     }
 
+    fun get(key: String, args: Array<out Any>, locale: Locale = LocaleContextHolder.getLocale()): String = try {
+        messageSource.getMessage(key, args, locale)
+    } catch (_: Exception) {
+        key
+    }
+
     fun getNullable(key: String, locale: Locale = LocaleContextHolder.getLocale()): String? = try {
         messageSource.getMessage(key, null, locale)
     } catch (_: Exception) {

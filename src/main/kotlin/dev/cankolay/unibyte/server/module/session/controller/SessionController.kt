@@ -1,6 +1,6 @@
 package dev.cankolay.unibyte.server.module.session.controller
 
-import dev.cankolay.unibyte.server.common.model.ApiResponse
+import dev.cankolay.unibyte.server.common.dto.ApiResponseDto
 import dev.cankolay.unibyte.server.common.service.RequestInfoService
 import dev.cankolay.unibyte.server.common.util.UserAgentParser
 import dev.cankolay.unibyte.server.common.web.ApiResponseFactory
@@ -26,7 +26,7 @@ class SessionController(
     fun create(
         request: HttpServletRequest,
         @Valid @RequestBody body: CreateSessionRequestDto
-    ): ResponseEntity<ApiResponse<CreateSessionResponseDto>> {
+    ): ResponseEntity<ApiResponseDto<CreateSessionResponseDto>> {
         val userAgent = requestInfoService.getUserAgent(request = request)
         val ip = requestInfoService.getClientIp(request = request)
 
@@ -43,25 +43,25 @@ class SessionController(
     }
 
     @GetMapping("/all")
-    fun getAll(): ResponseEntity<ApiResponse<List<SessionDto>>> =
+    fun getAll(): ResponseEntity<ApiResponseDto<List<SessionDto>>> =
         responses.ok(data = sessionService.getAll().map { it.toDto() })
 
     @GetMapping("/{token}")
-    fun get(@PathVariable token: String): ResponseEntity<ApiResponse<SessionDto>> =
+    fun get(@PathVariable token: String): ResponseEntity<ApiResponseDto<SessionDto>> =
         responses.ok(data = sessionService.get(tokenId = token).toDto())
 
     @GetMapping
-    fun get(): ResponseEntity<ApiResponse<SessionDto>> =
+    fun get(): ResponseEntity<ApiResponseDto<SessionDto>> =
         responses.ok(data = sessionService.get().toDto())
 
     @DeleteMapping
-    fun delete(): ResponseEntity<ApiResponse<Nothing>> {
+    fun delete(): ResponseEntity<ApiResponseDto<Nothing>> {
         sessionService.delete()
         return responses.ok()
     }
 
     @DeleteMapping("/{token}")
-    fun delete(@PathVariable token: String): ResponseEntity<ApiResponse<Nothing>> {
+    fun delete(@PathVariable token: String): ResponseEntity<ApiResponseDto<Nothing>> {
         sessionService.delete(tokenId = token)
         return responses.ok()
     }

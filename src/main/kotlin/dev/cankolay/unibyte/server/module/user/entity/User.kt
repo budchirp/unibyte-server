@@ -22,6 +22,9 @@ class User(
     @Column(nullable = false)
     val password: String,
 
+    @Column(name = "verified_at")
+    var verifiedAt: Instant? = null,
+
     @OneToOne(fetch = FetchType.EAGER, cascade = [CascadeType.ALL], orphanRemoval = true)
     @JoinColumn(name = "profile_id", referencedColumnName = "id", nullable = false)
     var profile: Profile = Profile(),

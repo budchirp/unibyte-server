@@ -5,6 +5,7 @@ import dev.cankolay.unibyte.server.common.model.JwtPurpose
 import dev.cankolay.unibyte.server.common.service.JwtService
 import dev.cankolay.unibyte.server.common.service.RateLimiter
 import dev.cankolay.unibyte.server.common.util.Encryptor
+import dev.cankolay.unibyte.server.common.util.Ttl
 import dev.cankolay.unibyte.server.module.auth.entity.Token
 import dev.cankolay.unibyte.server.module.auth.entity.TokenType
 import dev.cankolay.unibyte.server.module.auth.service.AuthService
@@ -13,7 +14,6 @@ import dev.cankolay.unibyte.server.module.security.exception.InvalidSecurityToke
 import dev.cankolay.unibyte.server.module.session.exception.InvalidPasswordException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.Duration
 import java.time.Instant
 
 @Service
@@ -32,23 +32,23 @@ class SecurityTokenService(
         val user = auth.user()
 
         val key = "security-token:${user.id}"
-        if (!rateLimiter.check(key)) {
+        if (!rateLimiter.check(key = key)) {
             throw RateLimitedException()
         }
 
-        if (!encryptor.check(password, user.password)) {
+        if (!encryptor.check(password = password, encrypted = user.password)) {
             throw InvalidPasswordException()
         }
 
-        val expiresAt = Instant.now().plus(SECURITY_TOKEN_DURATION)
-        val token = tokenService.createSecurity(user.id, expiresAt)
+        val expiresAt = Instant.now().plus(Ttl.SECURITY_TOKEN)
+        val token = tokenService.createSecurity(ownerId = user.id, expiresAt = expiresAt)
 
-        rateLimiter.reset(key)
+        rateLimiter.reset(key = key)
 
         return jwtService.generateSecurityToken(
             userId = user.id,
             token = token,
-            duration = SECURITY_TOKEN_DURATION
+            duration = Ttl.SECURITY_TOKEN
         )
     }
 
@@ -56,22 +56,22 @@ class SecurityTokenService(
     fun verify(jwt: String) {
         auth.validateSession()
 
-        validate(jwt)
+        validate(jwt = jwt)
     }
 
     @Transactional
     fun consume(jwt: String) {
         auth.validateSession()
 
-        val token = validate(jwt)
-        if (!tokenService.consumeSecurity(token.id, Instant.now())) {
+        val token = validate(jwt = jwt)
+        if (!tokenService.consumeSecurity(id = token.id, now = Instant.now())) {
             throw InvalidSecurityTokenException()
         }
     }
 
     private fun validate(jwt: String): Token {
         val userId = auth.id()
-        val payload = jwtService.parse(jwt)
+        val payload = jwtService.parse(jwt = jwt)
             ?.takeIf {
                 it.purpose == JwtPurpose.SECURITY &&
                         it.user == userId &&
@@ -83,7 +83,7 @@ class SecurityTokenService(
             ?: throw InvalidSecurityTokenException()
 
         val token = runCatching {
-            tokenService.get(tokenId)
+            tokenService.get(id = tokenId)
         }.getOrNull() ?: throw InvalidSecurityTokenException()
 
         val valid = token.type == TokenType.SECURITY &&
@@ -95,9 +95,5 @@ class SecurityTokenService(
         }
 
         return token
-    }
-
-    private companion object {
-        val SECURITY_TOKEN_DURATION: Duration = Duration.ofMinutes(15)
     }
 }

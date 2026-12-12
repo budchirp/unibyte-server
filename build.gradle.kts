@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.yauaa)
 
     implementation(libs.aws.s3)
+    implementation(libs.aws.ses)
 
     developmentOnly(libs.spring.boot.devtools)
 }

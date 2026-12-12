@@ -1,6 +1,6 @@
 package dev.cankolay.unibyte.server.module.security.controller
 
-import dev.cankolay.unibyte.server.common.model.ApiResponse
+import dev.cankolay.unibyte.server.common.dto.ApiResponseDto
 import dev.cankolay.unibyte.server.common.web.ApiResponseFactory
 import dev.cankolay.unibyte.server.module.security.dto.request.CreateSecurityTokenRequestDto
 import dev.cankolay.unibyte.server.module.security.dto.request.VerifySecurityTokenRequestDto
@@ -20,7 +20,7 @@ class SecurityTokenController(
     private val securityTokenService: SecurityTokenService,
 ) {
     @PostMapping
-    fun create(@Valid @RequestBody body: CreateSecurityTokenRequestDto): ResponseEntity<ApiResponse<CreateSecurityTokenResponseDto>> =
+    fun create(@Valid @RequestBody body: CreateSecurityTokenRequestDto): ResponseEntity<ApiResponseDto<CreateSecurityTokenResponseDto>> =
         responses.ok(
             data = CreateSecurityTokenResponseDto(
                 token = securityTokenService.create(password = body.password)
@@ -28,7 +28,7 @@ class SecurityTokenController(
         )
 
     @PostMapping("/verify")
-    fun verify(@Valid @RequestBody body: VerifySecurityTokenRequestDto): ResponseEntity<ApiResponse<Nothing>> {
+    fun verify(@Valid @RequestBody body: VerifySecurityTokenRequestDto): ResponseEntity<ApiResponseDto<Nothing>> {
         securityTokenService.verify(jwt = body.token)
 
         return responses.ok()

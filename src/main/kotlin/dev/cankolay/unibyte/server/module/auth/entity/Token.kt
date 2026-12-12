@@ -1,16 +1,17 @@
 package dev.cankolay.unibyte.server.module.auth.entity
 
+import dev.cankolay.unibyte.server.common.util.Ttl
 import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UpdateTimestamp
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.*
 
 enum class TokenType {
     SESSION,
     CONNECTION,
-    SECURITY
+    SECURITY,
+    EMAIL
 }
 
 @Entity
@@ -52,6 +53,6 @@ class Token(
     }
 
     companion object {
-        fun defaultExpiresAt(): Instant = Instant.now().plus(30, ChronoUnit.DAYS)
+        fun defaultExpiresAt(): Instant = Instant.now().plus(Ttl.ACCESS_TOKEN)
     }
 }

@@ -11,7 +11,7 @@ class RateLimiter {
 
     fun check(key: String, limit: Int = 5, window: Duration = DEFAULT_ATTEMPT_WINDOW): Boolean {
         val now = Instant.now()
-        evictExpired(now)
+        evictExpired(now = now)
 
         val bucket = buckets.compute(key) { _, current ->
             if (current == null || current.window != window || !now.isBefore(current.startedAt.plus(window))) {

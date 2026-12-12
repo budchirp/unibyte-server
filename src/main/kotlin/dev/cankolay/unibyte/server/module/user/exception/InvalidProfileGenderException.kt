@@ -6,6 +6,5 @@ import org.springframework.http.HttpStatus
 class InvalidProfileGenderException :
     ApiException(
         status = HttpStatus.BAD_REQUEST,
-        code = "invalid_profile_gender",
-        message = "Gender must be male or female"
+        code = "invalid_profile_gender"
     )

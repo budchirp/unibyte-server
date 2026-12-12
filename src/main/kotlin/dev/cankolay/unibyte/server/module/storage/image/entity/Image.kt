@@ -1,4 +1,4 @@
-package dev.cankolay.unibyte.server.module.image.entity
+package dev.cankolay.unibyte.server.module.storage.image.entity
 
 import jakarta.persistence.*
 import java.time.Instant

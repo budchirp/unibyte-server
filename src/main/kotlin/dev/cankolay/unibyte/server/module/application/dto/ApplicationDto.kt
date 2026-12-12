@@ -1,6 +1,6 @@
 package dev.cankolay.unibyte.server.module.application.dto
 
-import dev.cankolay.unibyte.server.module.image.dto.ImageDto
+import dev.cankolay.unibyte.server.module.storage.image.dto.ImageDto
 import java.time.Instant
 
 data class ApplicationDto(

@@ -1,6 +1,6 @@
-package dev.cankolay.unibyte.server.common.model
+package dev.cankolay.unibyte.server.common.dto
 
-data class ApiResponse<T>(
+data class ApiResponseDto<T>(
     val error: Boolean = false,
     val code: String,
     val message: String = code,

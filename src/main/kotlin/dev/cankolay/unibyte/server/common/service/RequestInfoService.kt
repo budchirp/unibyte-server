@@ -3,7 +3,6 @@ package dev.cankolay.unibyte.server.common.service
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Service
 
-
 @Service
 class RequestInfoService {
     fun getUserAgent(request: HttpServletRequest): String =

@@ -4,13 +4,15 @@ import dev.cankolay.unibyte.server.common.exception.RateLimitedException
 import dev.cankolay.unibyte.server.common.service.RateLimiter
 import dev.cankolay.unibyte.server.common.util.Encryptor
 import dev.cankolay.unibyte.server.module.application.repository.ApplicationRepository
+import dev.cankolay.unibyte.server.module.auth.entity.TokenType
+import dev.cankolay.unibyte.server.module.auth.repository.TokenRepository
 import dev.cankolay.unibyte.server.module.auth.service.AuthService
 import dev.cankolay.unibyte.server.module.connection.repository.ConnectionRepository
-import dev.cankolay.unibyte.server.module.image.entity.ImageTarget
-import dev.cankolay.unibyte.server.module.image.service.ImageService
-import dev.cankolay.unibyte.server.module.image.service.ImageTargets
 import dev.cankolay.unibyte.server.module.security.service.SecurityTokenService
 import dev.cankolay.unibyte.server.module.session.repository.SessionRepository
+import dev.cankolay.unibyte.server.module.storage.image.entity.ImageTarget
+import dev.cankolay.unibyte.server.module.storage.image.service.ImageService
+import dev.cankolay.unibyte.server.module.storage.image.service.ImageTargets
 import dev.cankolay.unibyte.server.module.user.entity.Profile
 import dev.cankolay.unibyte.server.module.user.entity.User
 import dev.cankolay.unibyte.server.module.user.exception.UserExistsException
@@ -30,9 +32,10 @@ class UserService(
     private val encryptor: Encryptor,
     private val securityTokenService: SecurityTokenService,
     private val rateLimiter: RateLimiter,
-    private val profilePictureService: ProfilePictureService,
     private val images: ImageService,
-    private val imageTargets: ImageTargets
+    private val imageTargets: ImageTargets,
+    private val emailVerificationService: EmailVerificationService,
+    private val tokenRepository: TokenRepository
 ) {
     @Transactional
     fun create(email: String, username: String, password: String, ip: String = "unknown"): User {
@@ -44,7 +47,7 @@ class UserService(
             throw UserExistsException()
         }
 
-        return userRepository.save(
+        val user = userRepository.save(
             User(
                 email = email,
                 username = username,
@@ -52,6 +55,10 @@ class UserService(
                 profile = Profile()
             )
         )
+
+        emailVerificationService.send(user = user)
+
+        return user
     }
 
     @Transactional(readOnly = true)
@@ -68,21 +75,39 @@ class UserService(
     fun delete(securityToken: String) {
         auth.validateSession()
         securityTokenService.consume(jwt = securityToken)
+        remove(user = imageTargets.lockOwner(ownerId = auth.id()))
+    }
 
-        val user = imageTargets.lockOwner(auth.id())
-        sessionRepository.deleteAll(sessionRepository.findAllByUserId(user.id))
-        connectionRepository.deleteAll(connectionRepository.findAllByUserId(user.id))
+    @Transactional
+    fun deleteUnverified(userId: String) {
+        val user = imageTargets.lockOwner(ownerId = userId)
+        if (user.verifiedAt == null) remove(user = user)
+    }
+
+    private fun remove(user: User) {
+        sessionRepository.deleteAll(sessionRepository.findAllByUserId(userId = user.id))
+        connectionRepository.deleteAll(connectionRepository.findAllByUserId(userId = user.id))
         connectionRepository.deleteAll(connectionRepository.findAllByApplicationOwnerId(ownerId = user.id))
 
         sessionRepository.flush()
         connectionRepository.flush()
 
         applicationRepository.findAllByOwnerId(ownerId = user.id).sortedBy { it.id }.forEach {
-            images.remove(user.id, ImageTarget.APPLICATION_ICON, it.id)
+            images.remove(
+                ownerId = user.id,
+                target = ImageTarget.APPLICATION_ICON,
+                targetId = it.id
+            )
         }
         applicationRepository.deleteAllByOwnerId(ownerId = user.id)
 
-        profilePictureService.delete()
+        images.remove(
+            ownerId = user.id,
+            target = ImageTarget.PROFILE_PICTURE,
+            targetId = user.id
+        )
+
+        tokenRepository.deleteAllByOwnerIdAndType(ownerId = user.id, type = TokenType.EMAIL)
 
         userRepository.delete(user)
     }

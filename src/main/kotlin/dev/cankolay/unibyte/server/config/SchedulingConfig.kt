@@ -1,4 +1,4 @@
-package dev.cankolay.unibyte.server.module.image.service
+package dev.cankolay.unibyte.server.config
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -7,7 +7,7 @@ import java.time.Clock
 
 @Configuration
 @EnableScheduling
-class ImageConfiguration {
+class SchedulingConfig {
     @Bean
-    fun imageClock(): Clock = Clock.systemUTC()
+    fun clock(): Clock = Clock.systemUTC()
 }

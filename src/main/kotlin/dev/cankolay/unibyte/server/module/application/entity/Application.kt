@@ -1,6 +1,6 @@
 package dev.cankolay.unibyte.server.module.application.entity
 
-import dev.cankolay.unibyte.server.module.image.entity.Image
+import dev.cankolay.unibyte.server.module.storage.image.entity.Image
 import dev.cankolay.unibyte.server.module.user.entity.User
 import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp

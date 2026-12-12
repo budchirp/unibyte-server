@@ -1,6 +1,6 @@
 package dev.cankolay.unibyte.server.module.user.entity
 
-import dev.cankolay.unibyte.server.module.image.entity.Image
+import dev.cankolay.unibyte.server.module.storage.image.entity.Image
 import jakarta.persistence.*
 import org.hibernate.annotations.DynamicUpdate
 

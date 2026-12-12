@@ -1,8 +1,8 @@
-package dev.cankolay.unibyte.server.module.image.repository
+package dev.cankolay.unibyte.server.module.storage.image.repository
 
-import dev.cankolay.unibyte.server.module.image.entity.Image
-import dev.cankolay.unibyte.server.module.image.entity.ImageState
-import dev.cankolay.unibyte.server.module.image.entity.ImageTarget
+import dev.cankolay.unibyte.server.module.storage.image.entity.Image
+import dev.cankolay.unibyte.server.module.storage.image.entity.ImageState
+import dev.cankolay.unibyte.server.module.storage.image.entity.ImageTarget
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository

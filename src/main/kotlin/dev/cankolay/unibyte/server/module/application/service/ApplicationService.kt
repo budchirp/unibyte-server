@@ -6,9 +6,9 @@ import dev.cankolay.unibyte.server.module.application.exception.DeveloperProgram
 import dev.cankolay.unibyte.server.module.application.repository.ApplicationRepository
 import dev.cankolay.unibyte.server.module.auth.service.AuthService
 import dev.cankolay.unibyte.server.module.connection.repository.ConnectionRepository
-import dev.cankolay.unibyte.server.module.image.entity.ImageTarget
-import dev.cankolay.unibyte.server.module.image.service.ImageService
-import dev.cankolay.unibyte.server.module.image.service.ImageTargets
+import dev.cankolay.unibyte.server.module.storage.image.entity.ImageTarget
+import dev.cankolay.unibyte.server.module.storage.image.service.ImageService
+import dev.cankolay.unibyte.server.module.storage.image.service.ImageTargets
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -70,10 +70,18 @@ class ApplicationService(
     fun delete(id: String) {
         auth.validateSession()
 
-        imageTargets.lock(auth.id(), ImageTarget.APPLICATION_ICON, id)
+        imageTargets.lock(
+            ownerId = auth.id(),
+            target = ImageTarget.APPLICATION_ICON,
+            targetId = id
+        )
         val application = getOwned(id = id)
         connectionRepository.deleteAll(connectionRepository.findAllByApplicationId(applicationId = id))
-        images.remove(auth.id(), ImageTarget.APPLICATION_ICON, id)
+        images.remove(
+            ownerId = auth.id(),
+            target = ImageTarget.APPLICATION_ICON,
+            targetId = id
+        )
         applicationRepository.delete(application)
     }
 }

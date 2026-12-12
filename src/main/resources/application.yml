@@ -3,7 +3,7 @@ spring:
     name: unibyte-server
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/unibyte?currentSchema=public}
-    username: ${DB_USERNAME:postgres}
+    username: ${DB_USERNAME:}
     password: ${DB_PASSWORD:}
     hikari:
       connection-init-sql: create schema if not exists public
@@ -29,16 +29,24 @@ springdoc:
     path: /swagger
 
 app:
+  name: UniByte
+  url: ${APP_URL:http://localhost:3000}
+  aws:
+    access-key-id: ${AWS_ACCESS_KEY_ID:}
+    secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
+    region: ${AWS_REGION:}
+    s3:
+      bucket: ${S3_BUCKET:}
+      endpoint: ${S3_ENDPOINT:}
+      public-base-url: ${S3_PUBLIC_BASE_URL:}
+    ses:
+      from-address: ${MAIL_FROM:}
+      verification-url: ${app.url}/auth/verify
+  storage:
+    images:
+      cleanup-delay: 60s
+      cleanup-initial-delay: 60s
   jwt:
     secret: ${JWT_SECRET:change-this-development-secret-change-this-development-secret-change-this-development-secret}
     issuer: ${JWT_ISSUER:unibyte-server}
     audience: ${JWT_AUDIENCE:unibyte}
-
-storage:
-  s3:
-    access-key-id: ${AWS_ACCESS_KEY_ID:}
-    secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
-    bucket: ${S3_BUCKET:}
-    region: ${S3_REGION:}
-    endpoint: ${S3_ENDPOINT:}
-    public-base-url: ${S3_PUBLIC_BASE_URL:}

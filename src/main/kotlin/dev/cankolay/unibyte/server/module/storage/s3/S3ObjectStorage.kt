@@ -1,10 +1,11 @@
 package dev.cankolay.unibyte.server.module.storage.s3
 
-import dev.cankolay.unibyte.server.module.storage.ObjectChangedException
-import dev.cankolay.unibyte.server.module.storage.ObjectMetadata
+import dev.cankolay.unibyte.server.common.properties.aws.AwsProperties
 import dev.cankolay.unibyte.server.module.storage.ObjectStorage
-import dev.cankolay.unibyte.server.module.storage.SignedUpload
+import dev.cankolay.unibyte.server.module.storage.exception.ObjectChangedException
 import dev.cankolay.unibyte.server.module.storage.exception.ObjectStorageException
+import dev.cankolay.unibyte.server.module.storage.model.ObjectMetadata
+import dev.cankolay.unibyte.server.module.storage.model.SignedUpload
 import org.springframework.stereotype.Component
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.*
@@ -18,7 +19,7 @@ import java.time.Instant
 class S3ObjectStorage(
     private val s3Client: S3Client,
     private val s3Presigner: S3Presigner,
-    private val properties: S3Properties
+    private val aws: AwsProperties
 ) : ObjectStorage {
     override fun presign(
         key: String,
@@ -27,7 +28,7 @@ class S3ObjectStorage(
         expiresAt: Instant
     ): SignedUpload = storageCall {
         val put = PutObjectRequest.builder()
-            .bucket(properties.bucket)
+            .bucket(aws.s3.bucket)
             .key(key)
             .contentType(contentType)
             .contentLength(contentLength)
@@ -40,53 +41,69 @@ class S3ObjectStorage(
                 .build()
         )
 
-        val headers = signed.signedHeaders().filterKeys { !it.equals("host", ignoreCase = true) }.toMutableMap()
+        val headers = signed.signedHeaders()
+            .filterKeys { !it.equals(other = "host", ignoreCase = true) }
+            .toMutableMap()
 
         headers["content-type"] = listOf(contentType)
         headers["content-length"] = listOf(contentLength.toString())
 
-        SignedUpload(signed.url().toURI(), headers, signed.expiration())
+        SignedUpload(
+            url = signed.url().toURI(),
+            headers = headers,
+            expiresAt = signed.expiration()
+        )
     }
 
     override fun metadata(key: String): ObjectMetadata? = storageCall {
         try {
-            val head = s3Client.headObject(HeadObjectRequest.builder().bucket(properties.bucket).key(key).build())
+            val head = s3Client.headObject(
+                HeadObjectRequest.builder()
+                    .bucket(aws.s3.bucket)
+                    .key(key)
+                    .build()
+            )
 
-            ObjectMetadata(head.contentType(), head.contentLength(), head.eTag())
+            ObjectMetadata(
+                contentType = head.contentType(),
+                contentLength = head.contentLength(),
+                etag = head.eTag()
+            )
         } catch (e: S3Exception) {
             if (e.statusCode() == 404) null else throw e
         }
     }
 
-    override fun publish(source: String, destination: String, etag: String, contentType: String) = storageCall {
-        try {
-            s3Client.copyObject(
-                CopyObjectRequest.builder()
-                    .destinationBucket(properties.bucket)
-                    .destinationKey(destination)
-                    .sourceBucket(properties.bucket)
-                    .sourceKey(source)
-                    .copySourceIfMatch(etag)
-                    .metadataDirective(MetadataDirective.REPLACE)
-                    .contentType(contentType)
-                    .build()
-            )
+    override fun publish(source: String, destination: String, etag: String, contentType: String) =
+        storageCall {
+            try {
+                s3Client.copyObject(
+                    CopyObjectRequest.builder()
+                        .destinationBucket(aws.s3.bucket)
+                        .destinationKey(destination)
+                        .sourceBucket(aws.s3.bucket)
+                        .sourceKey(source)
+                        .copySourceIfMatch(etag)
+                        .metadataDirective(MetadataDirective.REPLACE)
+                        .contentType(contentType)
+                        .build()
+                )
 
-            Unit
-        } catch (e: S3Exception) {
-            if (e.statusCode() == 412 || e.statusCode() == 404) {
-                throw ObjectChangedException()
+                Unit
+            } catch (e: S3Exception) {
+                if (e.statusCode() == 412 || e.statusCode() == 404) {
+                    throw ObjectChangedException()
+                }
+
+                throw e
             }
-
-            throw e
         }
-    }
 
     override fun url(key: String): URI {
-        val base = properties.publicBaseUrl?.toString()?.takeIf { it.isNotBlank() }?.trimEnd('/')
-            ?: properties.endpoint?.toString()?.takeIf { it.isNotBlank() }?.trimEnd('/')
-                ?.let { "$it/${properties.bucket}" }
-            ?: "https://${properties.bucket}.s3.${properties.region}.amazonaws.com"
+        val base = aws.s3.publicBaseUrl?.toString()?.takeIf { it.isNotBlank() }?.trimEnd('/')
+            ?: aws.s3.endpoint?.toString()?.takeIf { it.isNotBlank() }?.trimEnd('/')
+                ?.let { "$it/${aws.s3.bucket}" }
+            ?: "https://${aws.s3.bucket}.s3.${aws.region}.amazonaws.com"
 
         return URI.create("$base/$key")
     }
@@ -95,7 +112,7 @@ class S3ObjectStorage(
         try {
             s3Client.deleteObject(
                 DeleteObjectRequest.builder()
-                    .bucket(properties.bucket)
+                    .bucket(aws.s3.bucket)
                     .key(key)
                     .build()
             )
@@ -111,6 +128,6 @@ class S3ObjectStorage(
     } catch (e: ObjectChangedException) {
         throw e
     } catch (e: Exception) {
-        throw ObjectStorageException("Object storage operation failed", e)
+        throw ObjectStorageException(cause = e)
     }
 }

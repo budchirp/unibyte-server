@@ -8,7 +8,7 @@ import dev.cankolay.unibyte.server.module.connection.entity.Connection
 import dev.cankolay.unibyte.server.module.storage.ObjectStorage
 
 fun Connection.toDto(storage: ObjectStorage) = ConnectionDto(
-    application = application.toDto(storage),
+    application = application.toDto(storage = storage),
     token = token.toDto(),
     createdAt = createdAt
 )

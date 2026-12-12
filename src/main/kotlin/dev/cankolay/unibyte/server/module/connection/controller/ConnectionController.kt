@@ -1,6 +1,6 @@
 package dev.cankolay.unibyte.server.module.connection.controller
 
-import dev.cankolay.unibyte.server.common.model.ApiResponse
+import dev.cankolay.unibyte.server.common.dto.ApiResponseDto
 import dev.cankolay.unibyte.server.common.web.ApiResponseFactory
 import dev.cankolay.unibyte.server.module.connection.dto.ConnectionDto
 import dev.cankolay.unibyte.server.module.connection.dto.request.ConnectRequestDto
@@ -20,7 +20,7 @@ class ConnectionController(
     private val connectionService: ConnectionService
 ) {
     @PostMapping("/connect")
-    fun connect(@Valid @RequestBody body: ConnectRequestDto): ResponseEntity<ApiResponse<ConnectResponseDto>> =
+    fun connect(@Valid @RequestBody body: ConnectRequestDto): ResponseEntity<ApiResponseDto<ConnectResponseDto>> =
         responses.ok(
             data = ConnectResponseDto(
                 token = connectionService.connect(
@@ -31,15 +31,15 @@ class ConnectionController(
         )
 
     @GetMapping("/all")
-    fun getAll(): ResponseEntity<ApiResponse<List<ConnectionDto>>> =
-        responses.ok(data = connectionService.getAll().map { it.toDto(storage) })
+    fun getAll(): ResponseEntity<ApiResponseDto<List<ConnectionDto>>> =
+        responses.ok(data = connectionService.getAll().map { it.toDto(storage = storage) })
 
     @GetMapping("/{token}")
-    fun get(@PathVariable token: String): ResponseEntity<ApiResponse<ConnectionDto>> =
-        responses.ok(data = connectionService.get(tokenId = token).toDto(storage))
+    fun get(@PathVariable token: String): ResponseEntity<ApiResponseDto<ConnectionDto>> =
+        responses.ok(data = connectionService.get(tokenId = token).toDto(storage = storage))
 
     @DeleteMapping("/{token}")
-    fun delete(@PathVariable token: String): ResponseEntity<ApiResponse<Nothing>> {
+    fun delete(@PathVariable token: String): ResponseEntity<ApiResponseDto<Nothing>> {
         connectionService.delete(tokenId = token)
 
         return responses.ok()

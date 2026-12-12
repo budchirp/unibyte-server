@@ -47,4 +47,17 @@ class TokenService(
     @Transactional
     fun consumeSecurity(id: String, now: Instant): Boolean =
         tokenRepository.consume(id = id, type = TokenType.SECURITY, now = now) == 1
+
+    @Transactional
+    fun createVerification(ownerId: String, expiresAt: Instant): Token = tokenRepository.save(
+        Token(
+            type = TokenType.EMAIL,
+            ownerId = ownerId,
+            expiresAt = expiresAt
+        )
+    )
+
+    @Transactional
+    fun consumeVerification(id: String, now: Instant): Boolean =
+        tokenRepository.consume(id = id, type = TokenType.EMAIL, now = now) == 1
 }

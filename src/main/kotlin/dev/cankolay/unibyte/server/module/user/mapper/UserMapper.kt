@@ -8,12 +8,13 @@ import dev.cankolay.unibyte.server.module.user.entity.User
 fun User.toDto(storage: ObjectStorage) = UserDto(
     id = id,
     email = email,
+    verified = verifiedAt != null,
     username = username,
-    profile = profile.toDto(storage)
+    profile = profile.toDto(storage = storage)
 )
 
 fun User.toProfileDto(storage: ObjectStorage) = UserProfileDto(
     username = username,
-    profile = if (profile.public) profile.toDto(storage) else null
+    profile = if (profile.public) profile.toDto(storage = storage) else null
 )
 

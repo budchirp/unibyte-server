@@ -2,11 +2,12 @@ package dev.cankolay.unibyte.server.common.service
 
 import dev.cankolay.unibyte.server.common.model.JWTPayload
 import dev.cankolay.unibyte.server.common.model.JwtPurpose
+import dev.cankolay.unibyte.server.common.properties.jwt.JwtProperties
+import dev.cankolay.unibyte.server.common.util.Ttl
 import dev.cankolay.unibyte.server.module.auth.entity.Token
 import dev.cankolay.unibyte.server.module.auth.entity.TokenType
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.security.Keys
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import java.nio.charset.StandardCharsets
 import java.time.Duration
@@ -14,15 +15,8 @@ import java.time.Instant
 import java.util.*
 
 @Service
-class JwtService(
-    @param:Value("\${app.jwt.secret}")
-    private val secret: String,
-    @param:Value("\${app.jwt.issuer}")
-    private val issuer: String,
-    @param:Value("\${app.jwt.audience}")
-    private val audience: String
-) {
-    private val key = Keys.hmacShaKeyFor(secret.toByteArray(StandardCharsets.UTF_8))
+class JwtService(private val properties: JwtProperties) {
+    private val key = Keys.hmacShaKeyFor(properties.secret.toByteArray(StandardCharsets.UTF_8))
 
     fun extract(jwt: String?): String? {
         val parts = jwt?.trim()?.split(Regex("\\s+"), limit = 2) ?: return null
@@ -35,7 +29,7 @@ class JwtService(
     fun generateAccessToken(
         userId: String,
         token: Token,
-        duration: Duration = Duration.ofDays(30)
+        duration: Duration = Ttl.ACCESS_TOKEN
     ): String = generate(
         userId = userId,
         token = token,
@@ -46,7 +40,7 @@ class JwtService(
     fun generateSecurityToken(
         userId: String,
         token: Token,
-        duration: Duration = Duration.ofMinutes(15)
+        duration: Duration = Ttl.SECURITY_TOKEN
     ): String = generate(
         userId = userId,
         token = token,
@@ -57,8 +51,8 @@ class JwtService(
     fun parse(jwt: String): JWTPayload? = runCatching {
         val claims = Jwts.parser()
             .verifyWith(key)
-            .requireIssuer(issuer)
-            .requireAudience(audience)
+            .requireIssuer(properties.issuer)
+            .requireAudience(properties.audience)
             .build()
             .parseSignedClaims(jwt)
             .payload
@@ -81,9 +75,9 @@ class JwtService(
         val builder = Jwts.builder()
             .claim(USER_CLAIM, userId)
             .claim(PURPOSE_CLAIM, purpose.name)
-            .issuer(issuer)
+            .issuer(properties.issuer)
             .audience()
-            .add(audience)
+            .add(properties.audience)
             .and()
 
         if (token != null) {

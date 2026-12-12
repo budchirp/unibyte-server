@@ -40,6 +40,8 @@ class SecurityConfig(
 
         http.authorizeHttpRequests {
             it.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+            it.requestMatchers(HttpMethod.POST, "/user/email/resend").authenticated()
+            it.requestMatchers("/user/email/**").permitAll()
             it.requestMatchers(HttpMethod.POST, "/user").permitAll()
             it.requestMatchers(HttpMethod.POST, "/session").permitAll()
             it.requestMatchers(HttpMethod.GET, "/server/version").permitAll()

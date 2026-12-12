@@ -1,5 +1,7 @@
 package dev.cankolay.unibyte.server.module.storage
 
+import dev.cankolay.unibyte.server.module.storage.model.ObjectMetadata
+import dev.cankolay.unibyte.server.module.storage.model.SignedUpload
 import java.net.URI
 import java.time.Instant
 
@@ -14,21 +16,3 @@ interface ObjectStorage {
 
     fun delete(key: String)
 }
-
-data class SignedUpload(
-    val url: URI,
-
-    val headers: Map<String, List<String>>,
-
-    val expiresAt: Instant
-)
-
-data class ObjectMetadata(
-    val contentType: String?,
-
-    val contentLength: Long,
-
-    val etag: String
-)
-
-class ObjectChangedException : RuntimeException()

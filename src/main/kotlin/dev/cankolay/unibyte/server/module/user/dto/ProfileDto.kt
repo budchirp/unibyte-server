@@ -1,6 +1,6 @@
 package dev.cankolay.unibyte.server.module.user.dto
 
-import dev.cankolay.unibyte.server.module.image.dto.ImageDto
+import dev.cankolay.unibyte.server.module.storage.image.dto.ImageDto
 
 data class ProfileDto(
     val name: String?,
