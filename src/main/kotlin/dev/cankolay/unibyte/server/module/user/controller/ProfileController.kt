@@ -35,7 +35,7 @@ class ProfileController(
         return responses.ok(data = profile.toDto(storage = storage))
     }
 
-    @PostMapping("/picture/uploads")
+    @PostMapping("/picture")
     fun initiate(@Valid @RequestBody body: CreateImageUploadRequestDto): ResponseEntity<ApiResponseDto<ImageUploadDto>> =
         responses.created(
             data = profilePictureService.initiate(
@@ -44,7 +44,7 @@ class ProfileController(
             )
         )
 
-    @PostMapping("/picture/uploads/{uploadId}/complete")
+    @PostMapping("/picture/{uploadId}")
     fun complete(@PathVariable uploadId: String): ResponseEntity<ApiResponseDto<ImageDto>> =
         responses.ok(data = profilePictureService.complete(uploadId = uploadId))
 

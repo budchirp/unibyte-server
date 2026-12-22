@@ -46,7 +46,7 @@ class ApplicationController(
             ).toDto(storage = storage)
         )
 
-    @PostMapping("/{id}/icon/uploads")
+    @PostMapping("/{id}/icon")
     fun initiateIcon(
         @PathVariable id: String,
         @Valid @RequestBody body: CreateImageUploadRequestDto
@@ -59,7 +59,7 @@ class ApplicationController(
             )
         )
 
-    @PostMapping("/{id}/icon/uploads/{uploadId}/complete")
+    @PostMapping("/{id}/icon/{uploadId}")
     fun completeIcon(
         @PathVariable id: String,
         @PathVariable uploadId: String

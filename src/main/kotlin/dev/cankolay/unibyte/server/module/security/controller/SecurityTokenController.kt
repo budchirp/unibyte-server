@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/security/token")
+@RequestMapping("/auth/security/token")
 class SecurityTokenController(
     private val responses: ApiResponseFactory,
     private val securityTokenService: SecurityTokenService,

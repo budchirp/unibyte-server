@@ -37,6 +37,21 @@ class EmailContentFactory(
             duration = Ttl.PASSWORD_RESET
         )
 
+    fun twoFactorCode(to: String, username: String, code: String, duration: Duration): EmailMessage =
+        EmailMessage(
+            to = to,
+            subject = i18n.get(key = "email_two_factor_subject", args = arrayOf(app.name)),
+            text = i18n.get(
+                key = "email_two_factor_body",
+                args = arrayOf(
+                    app.name,
+                    username,
+                    code,
+                    duration.toMinutes().toString()
+                )
+            )
+        )
+
     private fun compose(
         to: String,
         username: String,

@@ -1,6 +1,7 @@
 package dev.cankolay.unibyte.server.module.user.entity
 
 import dev.cankolay.unibyte.server.module.session.entity.Session
+import dev.cankolay.unibyte.server.module.twofactor.entity.TwoFactorMethod
 import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UpdateTimestamp
@@ -31,6 +32,9 @@ class User(
 
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = [CascadeType.REMOVE], orphanRemoval = true)
     var sessions: MutableSet<Session> = mutableSetOf(),
+
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = [CascadeType.REMOVE], orphanRemoval = true)
+    var twoFactorMethods: MutableSet<TwoFactorMethod> = mutableSetOf(),
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

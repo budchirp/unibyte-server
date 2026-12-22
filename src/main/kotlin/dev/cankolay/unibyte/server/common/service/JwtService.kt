@@ -48,6 +48,17 @@ class JwtService(private val properties: JwtProperties) {
         duration = duration
     )
 
+    fun generateTwoFactorToken(
+        userId: String,
+        duration: Duration = Ttl.TWO_FACTOR_PENDING
+    ): String = generate(
+        userId = userId,
+        token = null,
+        purpose = JwtPurpose.TWO_FACTOR_PENDING,
+        duration = duration,
+        id = UUID.randomUUID().toString()
+    )
+
     fun parse(jwt: String): JWTPayload? = runCatching {
         val claims = Jwts.parser()
             .verifyWith(key)
@@ -61,7 +72,8 @@ class JwtService(private val properties: JwtProperties) {
             user = claims[USER_CLAIM]?.toString().orEmpty(),
             id = claims[ID_CLAIM]?.toString(),
             type = claims[TYPE_CLAIM]?.toString()?.let(TokenType::valueOf),
-            purpose = JwtPurpose.valueOf(claims[PURPOSE_CLAIM]?.toString().orEmpty())
+            purpose = JwtPurpose.fromClaim(claim = claims[PURPOSE_CLAIM]?.toString().orEmpty())
+                ?: throw IllegalArgumentException()
         )
     }.getOrNull()?.takeIf { it.user.isNotBlank() }
 
@@ -70,20 +82,23 @@ class JwtService(private val properties: JwtProperties) {
         token: Token?,
         purpose: JwtPurpose,
         duration: Duration,
-        issuedAt: Instant = Instant.now()
+        issuedAt: Instant = Instant.now(),
+        id: String? = token?.id
     ): String {
         val builder = Jwts.builder()
             .claim(USER_CLAIM, userId)
-            .claim(PURPOSE_CLAIM, purpose.name)
+            .claim(PURPOSE_CLAIM, purpose.claim)
             .issuer(properties.issuer)
             .audience()
             .add(properties.audience)
             .and()
 
+        if (id != null) {
+            builder.claim(ID_CLAIM, id)
+        }
+
         if (token != null) {
-            builder
-                .claim(ID_CLAIM, token.id)
-                .claim(TYPE_CLAIM, token.type.name)
+            builder.claim(TYPE_CLAIM, token.type.name)
         }
 
         return builder

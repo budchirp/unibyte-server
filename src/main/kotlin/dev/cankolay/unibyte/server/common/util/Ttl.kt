@@ -7,6 +7,8 @@ object Ttl {
     val SECURITY_TOKEN: Duration = Duration.ofMinutes(15)
     val EMAIL_VERIFICATION: Duration = Duration.ofHours(1)
     val PASSWORD_RESET: Duration = Duration.ofHours(1)
+    val TWO_FACTOR_PENDING: Duration = Duration.ofMinutes(10)
+    val TWO_FACTOR_CHALLENGE: Duration = Duration.ofMinutes(5)
 
     val IMAGE_UPLOAD: Duration = Duration.ofMinutes(15)
     val IMAGE_CLEANUP: Duration = Duration.ofHours(1)

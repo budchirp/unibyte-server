@@ -31,14 +31,12 @@ class SessionController(
         val ip = requestInfoService.getClientIp(request = request)
 
         return responses.ok(
-            data = CreateSessionResponseDto(
-                token = sessionService.create(
-                    userAgent = userAgentParser(userAgent = userAgent),
-                    ip = ip,
-                    email = body.email,
-                    password = body.password
-                )
-            )
+            data = sessionService.create(
+                userAgent = userAgentParser(userAgent = userAgent),
+                ip = ip,
+                email = body.email,
+                password = body.password
+            ).toDto()
         )
     }
 
