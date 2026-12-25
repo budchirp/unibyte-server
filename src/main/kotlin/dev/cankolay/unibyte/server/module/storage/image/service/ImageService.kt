@@ -1,8 +1,8 @@
 package dev.cankolay.unibyte.server.module.storage.image.service
 
 import dev.cankolay.unibyte.server.common.exception.ApiException
-import dev.cankolay.unibyte.server.common.exception.RateLimitedException
-import dev.cankolay.unibyte.server.common.service.RateLimiter
+import dev.cankolay.unibyte.server.common.rate.RateLimitPolicy
+import dev.cankolay.unibyte.server.common.rate.RateLimiter
 import dev.cankolay.unibyte.server.common.util.Ttl
 import dev.cankolay.unibyte.server.module.storage.ObjectStorage
 import dev.cankolay.unibyte.server.module.storage.exception.FileTooLargeException
@@ -20,7 +20,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
-import java.time.Duration
 import java.util.*
 
 @Service
@@ -39,15 +38,13 @@ class ImageService(
         contentType: String,
         contentLength: Long
     ): ImageUploadDto {
-        rateLimit(
-            key = "image:initiate:global",
-            limit = 100,
-            window = Duration.ofHours(1)
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.IMAGE_INITIATE_USER,
+            key = "image:initiate:user:$ownerId"
         )
-        rateLimit(
-            key = "image:initiate:user:$ownerId",
-            limit = 10,
-            window = Duration.ofHours(1)
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.IMAGE_INITIATE_GLOBAL,
+            key = "image:initiate:global"
         )
 
         val type = normalize(type = contentType)
@@ -108,15 +105,13 @@ class ImageService(
         targetId: String,
         uploadId: String
     ): ImageDto {
-        rateLimit(
-            key = "image:complete:global",
-            limit = 200,
-            window = Duration.ofHours(1)
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.IMAGE_COMPLETE_USER,
+            key = "image:complete:user:$ownerId"
         )
-        rateLimit(
-            key = "image:complete:user:$ownerId",
-            limit = 20,
-            window = Duration.ofHours(1)
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.IMAGE_COMPLETE_GLOBAL,
+            key = "image:complete:global"
         )
 
         val slot = targets.lock(ownerId = ownerId, target = target, targetId = targetId)
@@ -181,12 +176,6 @@ class ImageService(
         slot.current()?.let { retire(image = it, reason = RetirementReason.REMOVED) }
 
         slot.attach(null)
-    }
-
-    private fun rateLimit(key: String, limit: Int, window: Duration) {
-        if (!rateLimiter.check(key = key, limit = limit, window = window)) {
-            throw RateLimitedException()
-        }
     }
 
     private fun pending(ownerId: String, target: ImageTarget, targetId: String) =

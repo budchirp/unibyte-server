@@ -34,7 +34,7 @@ class AuthService(
         val tokenId = payload.id ?: return null
         val type = payload.type ?: return null
         val token = tokenService.find(id = tokenId) ?: return null
-        if (token.type != type || token.expiresAt.isBefore(Instant.now())) return null
+        if (token.type != type || !token.expiresAt.isAfter(Instant.now())) return null
 
         if (!isTokenBelongsToUser(tokenId = tokenId, userId = payload.user, type = type)) return null
 

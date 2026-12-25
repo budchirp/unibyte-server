@@ -2,7 +2,7 @@ package dev.cankolay.unibyte.server.config
 
 import dev.cankolay.unibyte.server.common.dto.ApiResponseDto
 import dev.cankolay.unibyte.server.common.exception.ApiException
-import dev.cankolay.unibyte.server.common.service.I18nService
+import dev.cankolay.unibyte.server.common.service.LocalizationService
 import jakarta.validation.ConstraintViolationException
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
@@ -18,7 +18,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException
 
 @RestControllerAdvice
-class GlobalExceptionHandler(private val i18nService: I18nService) {
+class GlobalExceptionHandler(private val localization: LocalizationService) {
     private val logger = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
 
     @ExceptionHandler(ApiException::class)
@@ -32,7 +32,7 @@ class GlobalExceptionHandler(private val i18nService: I18nService) {
             .body(
                 ApiResponseDto(
                     error = true,
-                    message = i18nService.getNullable(key = exception.code) ?: exception.message ?: exception.code,
+                    message = localization.getNullable(key = exception.code) ?: exception.code,
                     code = exception.code
                 )
             )
@@ -47,7 +47,7 @@ class GlobalExceptionHandler(private val i18nService: I18nService) {
             .body(
                 ApiResponseDto(
                     error = true,
-                    message = i18nService.get(key = "validation_failed"),
+                    message = localization.get(key = "validation_failed"),
                     code = "validation_failed",
                     data = errors
                 )
@@ -61,7 +61,7 @@ class GlobalExceptionHandler(private val i18nService: I18nService) {
             .body(
                 ApiResponseDto(
                     error = true,
-                    message = i18nService.get(key = "invalid_request"),
+                    message = localization.get(key = "invalid_request"),
                     code = "invalid_request"
                 )
             )
@@ -96,7 +96,7 @@ class GlobalExceptionHandler(private val i18nService: I18nService) {
             .body(
                 ApiResponseDto(
                     error = true,
-                    message = i18nService.get(key = "internal_server_error"),
+                    message = localization.get(key = "internal_server_error"),
                     code = "internal_server_error"
                 )
             )
@@ -108,7 +108,7 @@ class GlobalExceptionHandler(private val i18nService: I18nService) {
             .body(
                 ApiResponseDto(
                     error = true,
-                    message = i18nService.get(key = code),
+                    message = localization.get(key = code),
                     code = code
                 )
             )

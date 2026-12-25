@@ -16,7 +16,12 @@ enum class TokenType {
 }
 
 @Entity
-@Table(name = "tokens")
+@Table(
+    name = "tokens",
+    uniqueConstraints = [
+        UniqueConstraint(name = "uk_tokens_owner_type", columnNames = ["owner_id", "type"])
+    ]
+)
 class Token(
     @Id
     val id: String = UUID.randomUUID().toString(),

@@ -9,15 +9,16 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ProfileService(
-    private val auth: AuthService,
+    private val auth: AuthService
 ) {
     @Transactional
     fun update(
         name: String? = null,
         gender: String? = null,
-        `public`: Boolean? = null,
-        dev: Boolean? = null
+        `public`: Boolean? = null
     ): Profile {
+        auth.validateSession()
+
         val user = auth.user()
 
         user.profile.name = name ?: user.profile.name
@@ -25,7 +26,6 @@ class ProfileService(
             ProfileGender.fromValue(value = it) ?: throw InvalidProfileGenderException()
         } ?: user.profile.gender
         user.profile.`public` = `public` ?: user.profile.`public`
-        user.profile.dev = dev ?: user.profile.dev
 
         return user.profile
     }

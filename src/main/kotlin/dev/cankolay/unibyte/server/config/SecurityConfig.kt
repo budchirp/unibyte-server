@@ -31,6 +31,9 @@ class SecurityConfig(
             it.referrerPolicy { referrerPolicy ->
                 referrerPolicy.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)
             }
+            it.httpStrictTransportSecurity { hsts ->
+                hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)
+            }
         }
 
         http.exceptionHandling {

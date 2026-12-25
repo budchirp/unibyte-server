@@ -5,9 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import java.time.Instant
 
 interface UserRepository : JpaRepository<User, String> {
-    fun existsByEmailOrUsername(email: String, username: String): Boolean
-
-    fun findByEmail(email: String): User?
+    fun existsByEmailIgnoreCaseOrUsernameIgnoreCase(email: String, username: String): Boolean
 
     fun findByEmailIgnoreCase(email: String): User?
 

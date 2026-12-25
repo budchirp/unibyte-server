@@ -1,8 +1,8 @@
 package dev.cankolay.unibyte.server.module.user.service
 
-import dev.cankolay.unibyte.server.common.exception.RateLimitedException
-import dev.cankolay.unibyte.server.common.service.RateLimiter
-import dev.cankolay.unibyte.server.common.util.Encryptor
+import dev.cankolay.unibyte.server.common.rate.RateLimitPolicy
+import dev.cankolay.unibyte.server.common.rate.RateLimiter
+import dev.cankolay.unibyte.server.common.util.PasswordHasher
 import dev.cankolay.unibyte.server.module.application.repository.ApplicationRepository
 import dev.cankolay.unibyte.server.module.auth.repository.TokenRepository
 import dev.cankolay.unibyte.server.module.auth.service.AuthService
@@ -19,7 +19,6 @@ import dev.cankolay.unibyte.server.module.user.exception.UserNotFoundException
 import dev.cankolay.unibyte.server.module.user.repository.UserRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.Duration
 import java.util.*
 
 @Service
@@ -29,7 +28,7 @@ class UserService(
     private val connectionRepository: ConnectionRepository,
     private val applicationRepository: ApplicationRepository,
     private val auth: AuthService,
-    private val encryptor: Encryptor,
+    private val hasher: PasswordHasher,
     private val securityTokenService: SecurityTokenService,
     private val rateLimiter: RateLimiter,
     private val images: ImageService,
@@ -41,33 +40,29 @@ class UserService(
     fun create(email: String, username: String, password: String, ip: String = "unknown"): User {
         val normalizedEmail = email.trim().lowercase(Locale.ROOT)
 
-        if (!rateLimiter.check(
-                key = "registration:ip:$ip",
-                limit = 5,
-                window = Duration.ofHours(1)
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.REGISTRATION_ADDRESS,
+            key = "registration:address:$ip"
+        )
+
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.REGISTRATION_EMAIL,
+            key = "registration:email:$normalizedEmail"
+        )
+
+        if (userRepository.existsByEmailIgnoreCaseOrUsernameIgnoreCase(
+                email = normalizedEmail,
+                username = username
             )
         ) {
-            throw RateLimitedException()
-        }
-
-        if (!rateLimiter.check(
-                key = "registration:email:$normalizedEmail",
-                limit = 3,
-                window = Duration.ofDays(1)
-            )
-        ) {
-            throw RateLimitedException()
-        }
-
-        if (userRepository.existsByEmailOrUsername(email = email, username = username)) {
             throw UserExistsException()
         }
 
         val user = userRepository.save(
             User(
-                email = email,
+                email = normalizedEmail,
                 username = username,
-                password = encryptor.encrypt(password = password),
+                password = hasher.hash(password = password),
                 profile = Profile()
             )
         )
@@ -78,7 +73,10 @@ class UserService(
     }
 
     @Transactional(readOnly = true)
-    fun get(): User = auth.user()
+    fun get(): User {
+        auth.validateSession()
+        return auth.user()
+    }
 
     @Transactional(readOnly = true)
     fun getByUsername(username: String): User {

@@ -1,20 +1,19 @@
 package dev.cankolay.unibyte.server.module.user.service
 
-import dev.cankolay.unibyte.server.common.exception.RateLimitedException
-import dev.cankolay.unibyte.server.common.service.RateLimiter
+import dev.cankolay.unibyte.server.common.rate.RateLimitPolicy
+import dev.cankolay.unibyte.server.common.rate.RateLimiter
 import dev.cankolay.unibyte.server.common.util.Ttl
 import dev.cankolay.unibyte.server.module.auth.entity.TokenType
 import dev.cankolay.unibyte.server.module.auth.service.AuthService
 import dev.cankolay.unibyte.server.module.auth.service.TokenService
 import dev.cankolay.unibyte.server.module.email.EmailService
-import dev.cankolay.unibyte.server.module.email.service.EmailContentFactory
+import dev.cankolay.unibyte.server.module.email.service.EmailComposer
 import dev.cankolay.unibyte.server.module.user.entity.User
 import dev.cankolay.unibyte.server.module.user.exception.InvalidEmailVerificationTokenException
 import dev.cankolay.unibyte.server.module.user.exception.UserNotFoundException
 import dev.cankolay.unibyte.server.module.user.repository.UserRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.Duration
 import java.time.Instant
 
 @Service
@@ -22,7 +21,7 @@ class EmailVerificationService(
     private val userRepository: UserRepository,
     private val tokenService: TokenService,
     private val emailService: EmailService,
-    private val emailContentFactory: EmailContentFactory,
+    private val emailComposer: EmailComposer,
     private val auth: AuthService,
     private val rateLimiter: RateLimiter
 ) {
@@ -35,7 +34,7 @@ class EmailVerificationService(
         )
 
         emailService.send(
-            message = emailContentFactory.verification(
+            message = emailComposer.verification(
                 to = user.email,
                 username = user.username,
                 token = token.id
@@ -48,24 +47,27 @@ class EmailVerificationService(
         auth.validateSession()
         val user = auth.user()
 
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.EMAIL_VERIFICATION_RESEND_ADDRESS,
+            key = "email-verification:resend:address:$ip"
+        )
+
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.EMAIL_VERIFICATION_RESEND_USER,
+            key = "email-verification:resend:user:${user.id}"
+        )
+
         if (user.verifiedAt != null) return
-
-        if (!rateLimiter.check(key = "email-resend:ip:$ip", limit = 5, window = Duration.ofHours(1))) {
-            throw RateLimitedException()
-        }
-
-        if (!rateLimiter.check(key = "email-resend:user:${user.id}", limit = 2, window = Duration.ofHours(1))) {
-            throw RateLimitedException()
-        }
 
         send(user = user)
     }
 
     @Transactional
     fun verify(tokenId: String, ip: String) {
-        if (!rateLimiter.check(key = "email-verify:$ip", limit = 10)) {
-            throw RateLimitedException()
-        }
+        rateLimiter.enforce(
+            policy = RateLimitPolicy.EMAIL_VERIFICATION_ADDRESS,
+            key = "email-verification:verify:address:$ip"
+        )
 
         val token = tokenService.findOwned(id = tokenId, type = TokenType.EMAIL)
             ?: throw InvalidEmailVerificationTokenException()

@@ -21,6 +21,7 @@ class AwsConfig(private val properties: AwsProperties) {
 
         require(value = properties.ses.fromAddress.isNotBlank()) { "MAIL_FROM is not configured" }
         require(value = properties.ses.verificationUrl.isNotBlank()) { "app.aws.ses.verification-url is not configured" }
+        require(value = properties.ses.passwordResetUrl.isNotBlank()) { "app.aws.ses.password-reset-url is not configured" }
 
         require(value = properties.accessKeyId.isNullOrBlank() == properties.secretAccessKey.isNullOrBlank()) {
             "AWS access key ID and secret access key must be configured together"

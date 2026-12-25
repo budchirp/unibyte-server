@@ -1,7 +1,7 @@
 package dev.cankolay.unibyte.server.common.web
 
 import dev.cankolay.unibyte.server.common.dto.ApiResponseDto
-import dev.cankolay.unibyte.server.common.service.I18nService
+import dev.cankolay.unibyte.server.common.service.LocalizationService
 import org.springframework.context.i18n.LocaleContextHolder
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component
 import java.util.*
 
 @Component
-class ApiResponseFactory(private val i18nService: I18nService) {
+class ApiResponseFactory(private val localization: LocalizationService) {
     fun <T> ok(data: T): ResponseEntity<ApiResponseDto<T>> =
         ResponseEntity.ok(success(data = data))
 
@@ -24,19 +24,19 @@ class ApiResponseFactory(private val i18nService: I18nService) {
 
     fun <T> success(data: T): ApiResponseDto<T> = ApiResponseDto(
         code = SUCCESS,
-        message = i18nService.get(key = SUCCESS),
+        message = localization.get(key = SUCCESS),
         data = data
     )
 
     fun success(): ApiResponseDto<Nothing> = ApiResponseDto(
         code = SUCCESS,
-        message = i18nService.get(key = SUCCESS)
+        message = localization.get(key = SUCCESS)
     )
 
     fun error(code: String, locale: Locale = LocaleContextHolder.getLocale()): ApiResponseDto<Nothing> = ApiResponseDto(
         error = true,
         code = code,
-        message = i18nService.getNullable(key = code, locale = locale) ?: code
+        message = localization.getNullable(key = code, locale = locale) ?: code
     )
 
     companion object {

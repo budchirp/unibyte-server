@@ -1,7 +1,7 @@
 package dev.cankolay.unibyte.server.module.user.entity
 
+import dev.cankolay.unibyte.server.module.auth.twofactor.entity.TwoFactorMethod
 import dev.cankolay.unibyte.server.module.session.entity.Session
-import dev.cankolay.unibyte.server.module.twofactor.entity.TwoFactorMethod
 import jakarta.persistence.*
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UpdateTimestamp

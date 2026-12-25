@@ -13,7 +13,7 @@ interface TokenRepository : JpaRepository<Token, String> {
 
     fun deleteAllByOwnerIdAndType(ownerId: String, type: TokenType)
 
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query(
         "delete from Token token " +
                 "where token.id = :id and token.type = :type and token.expiresAt > :now"

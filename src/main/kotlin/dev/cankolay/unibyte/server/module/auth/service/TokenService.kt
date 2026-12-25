@@ -48,19 +48,16 @@ class TokenService(
     }
 
     @Transactional
-    fun createOwned(type: TokenType, ownerId: String, expiresAt: Instant): Token =
-        tokenRepository.save(
+    fun replaceOwned(type: TokenType, ownerId: String, expiresAt: Instant): Token {
+        tokenRepository.deleteAllByOwnerIdAndType(ownerId = ownerId, type = type)
+        tokenRepository.flush()
+        return tokenRepository.save(
             Token(
                 type = type,
                 ownerId = ownerId,
                 expiresAt = expiresAt
             )
         )
-
-    @Transactional
-    fun replaceOwned(type: TokenType, ownerId: String, expiresAt: Instant): Token {
-        tokenRepository.deleteAllByOwnerIdAndType(ownerId = ownerId, type = type)
-        return createOwned(type = type, ownerId = ownerId, expiresAt = expiresAt)
     }
 
     @Transactional

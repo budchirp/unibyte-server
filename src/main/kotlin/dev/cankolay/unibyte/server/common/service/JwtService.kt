@@ -1,11 +1,12 @@
 package dev.cankolay.unibyte.server.common.service
 
-import dev.cankolay.unibyte.server.common.model.JWTPayload
+import dev.cankolay.unibyte.server.common.model.JwtPayload
 import dev.cankolay.unibyte.server.common.model.JwtPurpose
 import dev.cankolay.unibyte.server.common.properties.jwt.JwtProperties
 import dev.cankolay.unibyte.server.common.util.Ttl
 import dev.cankolay.unibyte.server.module.auth.entity.Token
 import dev.cankolay.unibyte.server.module.auth.entity.TokenType
+import io.jsonwebtoken.JwtException
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.security.Keys
 import org.springframework.stereotype.Service
@@ -16,7 +17,18 @@ import java.util.*
 
 @Service
 class JwtService(private val properties: JwtProperties) {
-    private val key = Keys.hmacShaKeyFor(properties.secret.toByteArray(StandardCharsets.UTF_8))
+    private val key = run {
+        val secret = properties.secret.toByteArray(StandardCharsets.UTF_8)
+        require(value = secret.size >= MIN_SECRET_BYTES) {
+            "JWT secret must be at least $MIN_SECRET_BYTES bytes"
+        }
+        Keys.hmacShaKeyFor(secret)
+    }
+
+    init {
+        require(value = properties.issuer.isNotBlank()) { "JWT issuer must be configured" }
+        require(value = properties.audience.isNotBlank()) { "JWT audience must be configured" }
+    }
 
     fun extract(jwt: String?): String? {
         val parts = jwt?.trim()?.split(Regex("\\s+"), limit = 2) ?: return null
@@ -59,23 +71,40 @@ class JwtService(private val properties: JwtProperties) {
         id = UUID.randomUUID().toString()
     )
 
-    fun parse(jwt: String): JWTPayload? = runCatching {
-        val claims = Jwts.parser()
-            .verifyWith(key)
-            .requireIssuer(properties.issuer)
-            .requireAudience(properties.audience)
-            .build()
-            .parseSignedClaims(jwt)
-            .payload
+    fun parse(jwt: String): JwtPayload? {
+        val claims = try {
+            Jwts.parser()
+                .verifyWith(key)
+                .requireIssuer(properties.issuer)
+                .requireAudience(properties.audience)
+                .build()
+                .parseSignedClaims(jwt)
+                .payload
+        } catch (_: JwtException) {
+            return null
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
 
-        JWTPayload(
-            user = claims[USER_CLAIM]?.toString().orEmpty(),
+        val user = claims[USER_CLAIM]?.toString() ?: return null
+        if (user.isBlank()) return null
+
+        val type = try {
+            claims[TYPE_CLAIM]?.toString()?.let(TokenType::valueOf)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+
+        val purpose = JwtPurpose.fromClaim(claim = claims[PURPOSE_CLAIM]?.toString().orEmpty())
+            ?: return null
+
+        return JwtPayload(
+            user = user,
             id = claims[ID_CLAIM]?.toString(),
-            type = claims[TYPE_CLAIM]?.toString()?.let(TokenType::valueOf),
-            purpose = JwtPurpose.fromClaim(claim = claims[PURPOSE_CLAIM]?.toString().orEmpty())
-                ?: throw IllegalArgumentException()
+            type = type,
+            purpose = purpose
         )
-    }.getOrNull()?.takeIf { it.user.isNotBlank() }
+    }
 
     private fun generate(
         userId: String,
@@ -109,6 +138,7 @@ class JwtService(private val properties: JwtProperties) {
     }
 
     companion object {
+        private const val MIN_SECRET_BYTES = 32
         private const val ID_CLAIM = "id"
         private const val USER_CLAIM = "user"
         private const val TYPE_CLAIM = "type"

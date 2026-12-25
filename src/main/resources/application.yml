@@ -48,6 +48,90 @@ app:
       cleanup-delay: 60s
       cleanup-initial-delay: 60s
   jwt:
-    secret: ${JWT_SECRET:change-this-development-secret-change-this-development-secret-change-this-development-secret}
+    secret: ${JWT_SECRET:}
     issuer: ${JWT_ISSUER:unibyte-server}
     audience: ${JWT_AUDIENCE:unibyte}
+  rate-limit:
+    registration:
+      address:
+        limit: 5
+        window: 1h
+      email:
+        limit: 3
+        window: 24h
+    login:
+      address:
+        limit: 30
+        window: 15m
+      email:
+        limit: 5
+        window: 15m
+    email-verification:
+      resend-address:
+        limit: 5
+        window: 1h
+      resend-user:
+        limit: 2
+        window: 1h
+      verify-address:
+        limit: 10
+        window: 15m
+    password-reset:
+      request-address:
+        limit: 3
+        window: 1h
+      request-email:
+        limit: 2
+        window: 1h
+      confirm-address:
+        limit: 10
+        window: 1h
+    security-token:
+      create-user:
+        limit: 5
+        window: 15m
+      verify-user:
+        limit: 20
+        window: 15m
+      consume-user:
+        limit: 10
+        window: 15m
+    two-factor:
+      challenge-address:
+        limit: 10
+        window: 1h
+      challenge-pending:
+        limit: 5
+        window: 10m
+      verify-address:
+        limit: 30
+        window: 15m
+      verify-pending:
+        limit: 10
+        window: 15m
+      confirm-user:
+        limit: 5
+        window: 15m
+    image:
+      initiate-global:
+        limit: 100
+        window: 1h
+      initiate-user:
+        limit: 10
+        window: 1h
+      complete-global:
+        limit: 200
+        window: 1h
+      complete-user:
+        limit: 20
+        window: 1h
+    email-delivery:
+      hourly:
+        limit: 100
+        window: 1h
+      daily:
+        limit: 500
+        window: 24h
+      recipient:
+        limit: 5
+        window: 1h

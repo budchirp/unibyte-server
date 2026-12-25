@@ -29,16 +29,15 @@ class ConnectionService(
             throw InvalidPermissionsException()
         }
 
-        if (auth.token().type != TokenType.SESSION) {
-            throw InsufficientPermissionsException()
-        }
+        auth.validateSession()
 
         if (!auth.permissions().containsAll(elements = permissions)) {
             throw InsufficientPermissionsException()
         }
 
         val user = auth.user()
-        val application = applicationRepository.findById(applicationId).orElseThrow { ApplicationNotFoundException() }
+        val application = applicationRepository.findById(applicationId)
+            .orElseThrow { ApplicationNotFoundException() }
 
         connectionRepository.findByApplicationIdAndUserId(applicationId = applicationId, userId = user.id)?.let {
             it.token.grant(permissionKeys = permissions)
@@ -58,15 +57,21 @@ class ConnectionService(
     }
 
     @Transactional(readOnly = true)
-    fun getAll(): List<Connection> = connectionRepository.findAllByUserId(userId = auth.id())
+    fun getAll(): List<Connection> {
+        auth.validateSession()
+        return connectionRepository.findAllByUserId(userId = auth.id())
+    }
 
     @Transactional(readOnly = true)
-    fun get(tokenId: String): Connection =
-        connectionRepository.findByTokenIdAndUserId(tokenId = tokenId, userId = auth.id())
+    fun get(tokenId: String): Connection {
+        auth.validateSession()
+        return connectionRepository.findByTokenIdAndUserId(tokenId = tokenId, userId = auth.id())
             ?: throw ConnectionNotFoundException()
+    }
 
     @Transactional
     fun delete(tokenId: String) {
+        auth.validateSession()
         connectionRepository.delete(get(tokenId = tokenId))
     }
 }

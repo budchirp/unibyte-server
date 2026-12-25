@@ -2,7 +2,8 @@ package dev.cankolay.unibyte.server.module.user.controller
 
 import dev.cankolay.unibyte.server.common.dto.ApiResponseDto
 import dev.cankolay.unibyte.server.common.exception.ApiException
-import dev.cankolay.unibyte.server.common.properties.AppProperties
+import dev.cankolay.unibyte.server.common.exception.RateLimitedException
+import dev.cankolay.unibyte.server.common.properties.ApplicationProperties
 import dev.cankolay.unibyte.server.common.service.RequestInfoService
 import dev.cankolay.unibyte.server.common.web.ApiResponseFactory
 import dev.cankolay.unibyte.server.module.user.dto.request.VerifyEmailRequestDto
@@ -20,7 +21,7 @@ class EmailVerificationController(
     private val responses: ApiResponseFactory,
     private val emailVerificationService: EmailVerificationService,
     private val requestInfoService: RequestInfoService,
-    private val app: AppProperties
+    private val application: ApplicationProperties
 ) {
     @PostMapping("/verify")
     fun verify(
@@ -46,11 +47,13 @@ class EmailVerificationController(
                 ip = requestInfoService.getClientIp(request = request)
             )
             true
+        } catch (exception: RateLimitedException) {
+            throw exception
         } catch (_: ApiException) {
             false
         }
 
-        val location = UriComponentsBuilder.fromUriString(app.url)
+        val location = UriComponentsBuilder.fromUriString(application.url)
             .queryParam("verified", verified)
             .build()
             .toUri()

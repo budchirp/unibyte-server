@@ -11,13 +11,13 @@ import jakarta.persistence.LockModeType
 import org.springframework.stereotype.Component
 
 @Component
-class ImageTargets(private val em: EntityManager) {
+class ImageTargets(private val entityManager: EntityManager) {
     fun lockOwner(ownerId: String): User {
-        val user = em.find(User::class.java, ownerId) ?: throw UserNotFoundException()
+        val user = entityManager.find(User::class.java, ownerId) ?: throw UserNotFoundException()
 
-        if (em.getLockMode(user) != LockModeType.PESSIMISTIC_WRITE) {
-            em.refresh(user, LockModeType.PESSIMISTIC_WRITE)
-            em.refresh(user.profile)
+        if (entityManager.getLockMode(user) != LockModeType.PESSIMISTIC_WRITE) {
+            entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE)
+            entityManager.refresh(user.profile)
         }
 
         return user
@@ -39,20 +39,20 @@ class ImageTargets(private val em: EntityManager) {
             }
 
             ImageTarget.APPLICATION_ICON -> {
-                val app = em.find(Application::class.java, targetId)
+                val application = entityManager.find(Application::class.java, targetId)
                     ?: throw ApplicationNotFoundException()
 
-                if (em.getLockMode(app) != LockModeType.PESSIMISTIC_WRITE) {
-                    em.refresh(app, LockModeType.PESSIMISTIC_WRITE)
+                if (entityManager.getLockMode(application) != LockModeType.PESSIMISTIC_WRITE) {
+                    entityManager.refresh(application, LockModeType.PESSIMISTIC_WRITE)
                 }
 
-                if (app.owner.id != ownerId) {
+                if (application.owner.id != ownerId) {
                     throw ApplicationNotFoundException()
                 }
 
                 LockedImageTarget(
-                    current = { app.icon },
-                    attach = { app.icon = it }
+                    current = { application.icon },
+                    attach = { application.icon = it }
                 )
             }
         }

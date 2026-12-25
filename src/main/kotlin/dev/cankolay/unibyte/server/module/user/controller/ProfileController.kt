@@ -28,8 +28,7 @@ class ProfileController(
         val profile = profileService.update(
             name = body.name,
             gender = body.gender,
-            `public` = body.`public`,
-            dev = body.dev
+            `public` = body.`public`
         )
 
         return responses.ok(data = profile.toDto(storage = storage))
